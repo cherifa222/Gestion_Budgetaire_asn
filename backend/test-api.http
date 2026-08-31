@@ -1,0 +1,19 @@
+### Créer un exercice
+POST http://localhost:8080/api/exercices
+Content-Type: application/json
+
+{
+  "annee": 2026
+}
+
+### Créer une ligne budgétaire sur le paragraphe 1, exercice 1
+POST http://localhost:8080/api/lignes-budgetaires/paragraphe/1/exercice/1
+Content-Type: application/json
+
+{
+  "libelle": "Achat ordinateurs portables",
+  "montantPrevisionnel": 2500000
+}
+
+### Voir toutes les lignes budgétaires de l'exercice 1
+GET http://localhost:8080/api/lignes-budgetaires/exercice/1
