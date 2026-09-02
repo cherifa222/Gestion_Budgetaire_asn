@@ -63,6 +63,7 @@ public class SecurityConfig {
                         sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/mandats/*/signer").hasRole("DG")
                         .requestMatchers("/api/avant-projets/*/valider").hasRole("DG")
                         .anyRequest().authenticated()
