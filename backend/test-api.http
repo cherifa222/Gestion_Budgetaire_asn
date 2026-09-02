@@ -17,3 +17,21 @@ Content-Type: application/json
 
 ### Voir toutes les lignes budgétaires de l'exercice 1
 GET http://localhost:8080/api/lignes-budgetaires/exercice/1
+
+### Connexion DG
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "dg.kabore",
+  "motDePasse": "dg2026"
+}
+
+### Connexion Service Financier
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "a.odg",
+  "motDePasse": "sf2026"
+}
