@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 @Entity
 @Table(name = "utilisateur")
 @Getter
@@ -18,6 +19,7 @@ public class Utilisateur {
     private String nom;
     @Column(nullable = false, unique = true)
     private String login;
+    @JsonIgnore
     @Column(nullable = false)
     private String motDePasse;
     @Enumerated(EnumType.STRING)
