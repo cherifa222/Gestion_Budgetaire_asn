@@ -65,6 +65,7 @@
             },
             "development": {
               "buildTarget": "frontend:build:development"
+	      "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

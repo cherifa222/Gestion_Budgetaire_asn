@@ -3,6 +3,7 @@ package com.asntechnology.budget.controller;
 import com.asntechnology.budget.dto.EngagementRequest;
 import com.asntechnology.budget.entity.EngagementDepense;
 import com.asntechnology.budget.service.EngagementDepenseService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -17,11 +18,11 @@ public class EngagementDepenseController {
     }
 
     @PostMapping
-    public EngagementDepense engager(@RequestBody EngagementRequest request) {
+    public EngagementDepense engager(@Valid @RequestBody EngagementRequest request) {
         return engagementDepenseService.engager(
                 request.getLigneBudgetaireId(),
                 request.getTiersId(),
-                request.getMontantEngage());
+                request.getMontant());
     }
 
     @GetMapping("/ligne/{ligneId}")

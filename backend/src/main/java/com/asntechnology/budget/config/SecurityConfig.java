@@ -2,6 +2,7 @@ package com.asntechnology.budget.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -58,7 +59,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> {})
+
                 .sessionManagement(sm ->
                         sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -66,6 +67,16 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/mandats/*/signer").hasRole("DG")
                         .requestMatchers("/api/avant-projets/*/valider").hasRole("DG")
+                        .requestMatchers("/api/avant-projets/*/rejeter").hasRole("DG")
+                        .requestMatchers("/api/budgets-modificatifs/*/valider").hasRole("DG")
+                        .requestMatchers("/api/budgets-modificatifs/*/rejeter").hasRole("DG")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/titres-recette").hasRole("SERVICE_COMMERCIAL")
+                        .requestMatchers("/api/titres-recette/*/enregistrer").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/encaissements/**").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/titres-recette/*/annuler").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/titres-recette/*/reduire").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/utilisateurs").hasRole("DG")
+                        .requestMatchers("/api/utilisateurs/*/deverrouiller").hasRole("DG")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
