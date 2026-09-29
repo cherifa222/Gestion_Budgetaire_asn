@@ -15,13 +15,14 @@ public class ReportingService {
         this.ligneBudgetaireRepository = ligneBudgetaireRepository;
     }
     public List<EtatExecutionDepensesDTO> etatExecutionDepenses(Long exerciceId) {
-        List<LigneBudgetaire> lignes =
-                ligneBudgetaireRepository.findByExercice_NumExercice(exerciceId);
+        List<LigneBudgetaire> lignes = ligneBudgetaireRepository.findByExerciceId(exerciceId);
         return lignes.stream().map(ligne -> {
             BigDecimal prevu = ligne.getMontantPrevisionnel();
             BigDecimal consomme = ligne.getMontantConsomme();
             double taux = prevu.compareTo(BigDecimal.ZERO) == 0 ? 0
-                    : consomme.divide(prevu, 4, RoundingMode.HALF_UP).doubleValue() * 100;
+                    : consomme.multiply(BigDecimal.valueOf(100))
+                    .divide(prevu, 2, RoundingMode.HALF_UP)
+                    .doubleValue();
             return new EtatExecutionDepensesDTO(
                     ligne.getLibelle(), prevu, consomme, ligne.getMontantDisponible(),
                     taux);

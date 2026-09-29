@@ -2,8 +2,14 @@ package com.asntechnology.budget.repository;
 
 import com.asntechnology.budget.entity.LigneBudgetaire;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import java.util.List;
 
 public interface LigneBudgetaireRepository extends JpaRepository<LigneBudgetaire, Long> {
-    List<LigneBudgetaire> findByExercice_NumExercice(Long exerciceId);
+
+    @Query("SELECT l FROM LigneBudgetaire l WHERE id(l.exercice) = :exerciceId")
+    List<LigneBudgetaire> findByExerciceId(@Param("exerciceId") Long exerciceId);
+
 }

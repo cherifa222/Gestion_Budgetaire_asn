@@ -14,7 +14,6 @@ import java.math.BigDecimal;
 @Setter
 @NoArgsConstructor
 public class LigneBudgetaire {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

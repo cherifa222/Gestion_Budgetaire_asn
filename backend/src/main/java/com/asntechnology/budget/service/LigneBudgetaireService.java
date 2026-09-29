@@ -31,7 +31,7 @@ public class LigneBudgetaireService {
     }
 
     public List<LigneBudgetaire> listerParExercice(Long exerciceId) {
-        return ligneBudgetaireRepository.findByExercice_NumExercice(exerciceId);
+        return ligneBudgetaireRepository.findByExerciceId(exerciceId);
     }
 
     public LigneBudgetaire obtenirParId(Long id) {
