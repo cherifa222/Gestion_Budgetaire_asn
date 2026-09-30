@@ -22,6 +22,10 @@ public class TitreRecetteService {
         this.tiersRepository = tiersRepository;
         this.utilisateurRepository = utilisateurRepository;
     }
+    public TitreRecette getById(Long id) {
+        return titreRecetteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Titre de recette introuvable : " + id));
+    }
     @Transactional
     public TitreRecette editer(Long ligneBudgetaireId, Long tiersId, BigDecimal
                                        montantInitial,

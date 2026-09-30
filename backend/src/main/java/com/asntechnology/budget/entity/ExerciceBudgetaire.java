@@ -17,7 +17,7 @@ public class ExerciceBudgetaire {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long NumExercice;
+    private Long numExercice;
 
     @Column(nullable = false, unique = true)
     private Integer annee;

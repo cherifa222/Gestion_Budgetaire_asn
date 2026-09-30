@@ -22,6 +22,11 @@ public class AnnulationReductionTitreService {
     public AnnulationTitre annuler(Long titreId, String motif) {
         TitreRecette titre = titreRecetteRepository.findById(titreId)
                 .orElseThrow(() -> new IllegalArgumentException("Titre introuvable"));
+
+        if (titre.getStatut() == StatutTitre.ANNULE) {
+            throw new IllegalStateException("Ce titre de recette est deja annule");
+        }
+
         if (titre.getMontantRegle().compareTo(BigDecimal.ZERO) > 0) {
             throw new IllegalStateException(
                     "Impossible d'annuler un titre deja partiellement ou totalement recouvre " + "(utiliser une reduction a la place)");

@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private Map<String, Object> corps(String message) {
@@ -44,15 +47,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(corps("Vous n'avez pas les droits necessaires pour cette action"));
     }
-    @ExceptionHandler(CompteVerrouilleException.class)
-    public ResponseEntity<Map<String, Object>> gererCompteVerrouille(CompteVerrouilleException
-                                                                             e) {
-        return ResponseEntity.status(HttpStatus.LOCKED).body(corps(e.getMessage()));
-    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> gererErreurGenerique(Exception e) {
-        e.printStackTrace();
+        log.error("Erreur non geree", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(corps("Une erreur inattendue est survenue"));
+    }
+    @ExceptionHandler(CompteVerrouilleException.class)
+    public ResponseEntity<Map<String, Object>> gererCompteVerrouille(CompteVerrouilleException e) {
+        return ResponseEntity.status(HttpStatus.LOCKED)   // 423
+                .body(corps(e.getMessage()));
+    }
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> gererRessourceIntrouvable(NoResourceFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(corps("Endpoint introuvable : " + e.getResourcePath()));
     }
 }

@@ -24,6 +24,10 @@ public class TitreRecetteController {
         return titreRecetteService.editer(request.getLigneBudgetaireId(), request.getTiersId(),
                 request.getMontantInitial(), authentication.getName());
     }
+    @GetMapping("/{id}")
+    public TitreRecette getById(@PathVariable Long id) {
+        return titreRecetteService.getById(id);
+    }
 
     @PutMapping("/{id}/enregistrer")
     public TitreRecette enregistrer(@PathVariable Long id, Authentication authentication) {

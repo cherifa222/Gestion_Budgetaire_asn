@@ -9,6 +9,6 @@ import java.util.Optional;
 
 public interface AvantProjetBudgetRepository extends JpaRepository<AvantProjetBudget, Long> {
 
-    @Query("SELECT a FROM AvantProjetBudget a WHERE a.exercice.NumExercice = :exerciceId")
+    @Query("SELECT a FROM AvantProjetBudget a WHERE a.exercice.numExercice = :exerciceId")
     Optional<AvantProjetBudget> findByExerciceId(@Param("exerciceId") Long exerciceId);
 }
