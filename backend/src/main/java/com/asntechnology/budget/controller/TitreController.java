@@ -1,27 +1,30 @@
 package com.asntechnology.budget.controller;
+
 import com.asntechnology.budget.entity.*;
 import com.asntechnology.budget.repository.*;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
+/** Nomenclature budgetaire : Titre > Chapitre > Article > Paragraphe (la Section a ete supprimee). */
 @RestController
 @RequestMapping("/api/titres")
 public class TitreController {
+
     private final TitreRepository titreRepository;
-    private final SectionRepository sectionRepository;
     private final ChapitreRepository chapitreRepository;
     private final ArticleRepository articleRepository;
     private final ParagrapheRepository paragrapheRepository;
 
-    public TitreController(TitreRepository titreRepository, SectionRepository sectionRepository,
-                           ChapitreRepository chapitreRepository, ArticleRepository articleRepository,
+    public TitreController(TitreRepository titreRepository,
+                           ChapitreRepository chapitreRepository,
+                           ArticleRepository articleRepository,
                            ParagrapheRepository paragrapheRepository) {
         this.titreRepository = titreRepository;
-        this.sectionRepository = sectionRepository;
         this.chapitreRepository = chapitreRepository;
         this.articleRepository = articleRepository;
         this.paragrapheRepository = paragrapheRepository;
-}
+    }
+
     // ---- Titre ----
     @GetMapping
     public List<Titre> listerTitres() {
@@ -30,41 +33,36 @@ public class TitreController {
 
     @PostMapping
     public Titre creerTitre(@RequestBody Titre titre) {
+        titre.setId(null);
         return titreRepository.save(titre);
     }
 
-    // ---- Section (rattachée à un titre) ----
-    @PostMapping("/{titreId}/sections")
-    public Section creerSection(@PathVariable Long titreId, @RequestBody Section section) {
+    // ---- Chapitre (rattache a un titre) ----
+    @PostMapping("/{titreId}/chapitres")
+    public Chapitre creerChapitre(@PathVariable Long titreId, @RequestBody Chapitre chapitre) {
         Titre titre = titreRepository.findById(titreId)
-                .orElseThrow(() -> new RuntimeException("Titre introuvable"));
-        section.setTitre(titre);
-        return sectionRepository.save(section);
-    }
-
-    // ---- Chapitre (rattaché à une section) ----
-    @PostMapping("/sections/{sectionId}/chapitres")
-    public Chapitre creerChapitre(@PathVariable Long sectionId, @RequestBody Chapitre chapitre) {
-        Section section = sectionRepository.findById(sectionId)
-                .orElseThrow(() -> new RuntimeException("Section introuvable"));
-        chapitre.setSection(section);
+                .orElseThrow(() -> new IllegalArgumentException("Titre introuvable"));
+        chapitre.setId(null);
+        chapitre.setTitre(titre);
         return chapitreRepository.save(chapitre);
     }
 
-    // ---- Article (rattaché à un chapitre) ----
+    // ---- Article (rattache a un chapitre) ----
     @PostMapping("/chapitres/{chapitreId}/articles")
     public Article creerArticle(@PathVariable Long chapitreId, @RequestBody Article article) {
         Chapitre chapitre = chapitreRepository.findById(chapitreId)
-                .orElseThrow(() -> new RuntimeException("Chapitre introuvable"));
+                .orElseThrow(() -> new IllegalArgumentException("Chapitre introuvable"));
+        article.setId(null);
         article.setChapitre(chapitre);
         return articleRepository.save(article);
     }
 
-    // ---- Paragraphe (rattaché à un article) ----
+    // ---- Paragraphe (rattache a un article) ----
     @PostMapping("/articles/{articleId}/paragraphes")
     public Paragraphe creerParagraphe(@PathVariable Long articleId, @RequestBody Paragraphe paragraphe) {
         Article article = articleRepository.findById(articleId)
-                .orElseThrow(() -> new RuntimeException("Article introuvable"));
+                .orElseThrow(() -> new IllegalArgumentException("Article introuvable"));
+        paragraphe.setId(null);
         paragraphe.setArticle(article);
         return paragrapheRepository.save(paragraphe);
     }

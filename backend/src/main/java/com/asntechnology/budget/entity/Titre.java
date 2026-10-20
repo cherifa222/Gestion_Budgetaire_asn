@@ -1,4 +1,5 @@
 package com.asntechnology.budget.entity;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,5 +24,5 @@ public class Titre {
     private String libelle;
 
     @OneToMany(mappedBy = "titre", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Section> sections = new ArrayList<>();
+    private List<Chapitre> chapitres = new ArrayList<>();
 }

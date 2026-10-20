@@ -12,4 +12,7 @@ public interface LigneBudgetaireRepository extends JpaRepository<LigneBudgetaire
     @Query("SELECT l FROM LigneBudgetaire l WHERE id(l.exercice) = :exerciceId")
     List<LigneBudgetaire> findByExerciceId(@Param("exerciceId") Long exerciceId);
 
+
+    @Query("SELECT COUNT(l) FROM LigneBudgetaire l WHERE l.exercice.numExercice = :exerciceId")
+    long compterParExercice(@Param("exerciceId") Long exerciceId);
 }

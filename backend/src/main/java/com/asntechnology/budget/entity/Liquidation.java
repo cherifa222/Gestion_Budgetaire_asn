@@ -22,4 +22,10 @@ public class Liquidation {
     @OneToOne
     @JoinColumn(name = "engagement_depense_id", nullable = false, unique = true)
     private EngagementDepense engagementDepense;
+
+    // ---- Attribut derive : reliquat de l'engagement restitue au disponible (jamais stocke) ----
+    @Transient
+    public BigDecimal getMontantDegage() {
+        return engagementDepense.getMontantEngage().subtract(montantLiquide);
+    }
 }

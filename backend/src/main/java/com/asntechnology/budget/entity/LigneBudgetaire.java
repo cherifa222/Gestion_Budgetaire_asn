@@ -21,6 +21,11 @@ public class LigneBudgetaire {
     @Column(nullable = false)
     private String libelle;
 
+    // DEPENSE : on y engage des depenses / RECETTE : on y rattache des titres de recette
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10, columnDefinition = "varchar(10) default 'DEPENSE'")
+    private SensLigne sens = SensLigne.DEPENSE;
+
     @NotNull
     @PositiveOrZero
     @Column(nullable = false, precision = 15, scale = 2)
@@ -38,20 +43,27 @@ public class LigneBudgetaire {
     @JoinColumn(name = "exercice_id", nullable = false)
     private ExerciceBudgetaire exercice;
 
-    // ---- Attribut dérivé : montant disponible (jamais stocké, toujours recalculé) ----
+    @PrePersist
+    public void avantEnregistrement() {
+        if (sens == null) {
+            sens = SensLigne.DEPENSE;
+        }
+    }
+
+    // ---- Attribut derive : montant disponible (jamais stocke, toujours recalcule) ----
     @Transient
     public BigDecimal getMontantDisponible() {
         return montantPrevisionnel.subtract(montantConsomme);
     }
 
+    // ---- Code complet = Titre.Chapitre.Article.Paragraphe (la Section n'existe plus) ----
     @Transient
     public String getCodeComplet() {
         Article article = paragraphe.getArticle();
         Chapitre chapitre = article.getChapitre();
-        Section section = chapitre.getSection();
-        Titre titre = section.getTitre();
+        Titre titre = chapitre.getTitre();
         return String.join(".",
-                titre.getCode(), section.getCode(), chapitre.getCode(),
+                titre.getCode(), chapitre.getCode(),
                 article.getCode(), paragraphe.getCode());
     }
 }

@@ -32,6 +32,8 @@ public class TitreRecetteService {
                                String loginCommercial) {
         LigneBudgetaire ligne = ligneBudgetaireRepository.findById(ligneBudgetaireId)
                 .orElseThrow(() -> new IllegalArgumentException("Ligne budgetaire introuvable"));
+        RegleExecution.exigerSens(ligne, SensLigne.RECETTE, "un titre de recette");
+        RegleExecution.exigerExerciceExecutoire(ligne);
                         Tiers tiers = tiersRepository.findById(tiersId)
                         .orElseThrow(() -> new IllegalArgumentException("Tiers introuvable"));
         Utilisateur editeur = utilisateurRepository.findByLogin(loginCommercial)

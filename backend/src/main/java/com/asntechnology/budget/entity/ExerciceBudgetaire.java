@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 
 @Entity
@@ -12,7 +11,6 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class ExerciceBudgetaire {
 
     @Id
@@ -29,6 +27,16 @@ public class ExerciceBudgetaire {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutExercice statut = StatutExercice.EN_PREPARATION;
+
+    // Renseigne quand le DG rejette le budget soumis
+    private String motifRejet;
+
+    // Renseignes quand le DG valide le budget
+    @ManyToOne
+    @JoinColumn(name = "validateur_id")
+    private Utilisateur validateur;
+
+    private LocalDate dateValidation;
 
     @PrePersist
     public void avantEnregistrement() {

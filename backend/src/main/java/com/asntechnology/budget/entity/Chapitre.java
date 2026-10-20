@@ -1,4 +1,5 @@
 package com.asntechnology.budget.entity;
+
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Getter;
@@ -24,9 +25,9 @@ public class Chapitre {
     private String libelle;
 
     @ManyToOne
-    @JoinColumn(name = "section_id", nullable = false)
+    @JoinColumn(name = "titre_id", nullable = false)
     @JsonIgnore
-    private Section section;
+    private Titre titre;
 
     @OneToMany(mappedBy = "chapitre", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Article> articles = new ArrayList<>();

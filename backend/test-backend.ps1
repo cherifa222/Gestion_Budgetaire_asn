@@ -253,13 +253,8 @@ Check "Creation du Titre" (IsOk $rT) (Short $rT)
 $tId = $rT.Data.id
 if ($null -eq $tId) { Abort "Impossible de continuer sans Titre." }
 
-$rS = Api -Method POST -Path ("/api/titres/" + $tId + "/sections") -Token $sfc -Body @{ code = "S1"; libelle = "Section de test" }
-Check "Creation de la Section" (IsOk $rS) (Short $rS)
-$sId = $rS.Data.id
-if ($null -eq $sId) { Abort "Impossible de continuer sans Section." }
-
-$rC = Api -Method POST -Path ("/api/titres/sections/" + $sId + "/chapitres") -Token $sfc -Body @{ code = "C1"; libelle = "Chapitre de test" }
-Check "Creation du Chapitre" (IsOk $rC) (Short $rC)
+$rC = Api -Method POST -Path ("/api/titres/" + $tId + "/chapitres") -Token $sfc -Body @{ code = "C1"; libelle = "Chapitre de test" }
+Check "Creation du Chapitre (directement sous le Titre)" (IsOk $rC) (Short $rC)
 $cId = $rC.Data.id
 if ($null -eq $cId) { Abort "Impossible de continuer sans Chapitre." }
 
@@ -281,7 +276,7 @@ $rLA = Api -Method POST -Path $ligPath -Token $sfc -Body @{ libelle = "Ligne A d
 Check "Creation de la ligne budgetaire A (1 000 000)" (IsOk $rLA) (Short $rLA)
 $lA = $rLA.Data.id
 if ($null -eq $lA) { Abort "Impossible de continuer sans ligne budgetaire A." }
-Check "Ligne A : codeComplet = T1.S1.C1.A1.P1 (definition du maitre de stage)" ($rLA.Data.codeComplet -eq "T1.S1.C1.A1.P1") (Short $rLA)
+Check "Ligne A : codeComplet = T1.C1.A1.P1 (nomenclature sans Section)" ($rLA.Data.codeComplet -eq "T1.C1.A1.P1") (Short $rLA)
 Check "Ligne A : montantConsomme = 0" ((D $rLA.Data.montantConsomme) -eq 0) (Short $rLA)
 Check "Ligne A : montantDisponible = 1 000 000" ((D $rLA.Data.montantDisponible) -eq 1000000) (Short $rLA)
 
@@ -289,7 +284,7 @@ $rLB = Api -Method POST -Path $ligPath -Token $sfc -Body @{ libelle = "Ligne B f
 Check "Creation de la ligne budgetaire B (500 000)" (IsOk $rLB) (Short $rLB)
 $lB = $rLB.Data.id
 
-$rLR = Api -Method POST -Path $ligPath -Token $sfc -Body @{ libelle = "Ligne R recettes"; montantPrevisionnel = 5000000 }
+$rLR = Api -Method POST -Path $ligPath -Token $sfc -Body @{ libelle = "Ligne R recettes"; montantPrevisionnel = 5000000; sens = "RECETTE" }
 Check "Creation de la ligne budgetaire R recettes (5 000 000)" (IsOk $rLR) (Short $rLR)
 $lR = $rLR.Data.id
 if ($null -eq $lB -or $null -eq $lR) { Abort "Impossible de continuer sans lignes B et R." }
@@ -302,6 +297,18 @@ Check "Paragraphe inexistant : erreur propre (404)" ($rNoP.Status -eq 404) (Shor
 
 $rLst = Api -Method GET -Path ("/api/lignes-budgetaires/exercice/" + $exId) -Token $sfc
 Check "Liste des lignes de l'exercice : 3 lignes" ((IsOk $rLst) -and (@($rLst.Data).Count -eq 3)) (Short $rLst)
+
+# ---------------------------------------------------------------------
+Section "3b. Validation de l'exercice (obligatoire avant toute execution)"
+# ---------------------------------------------------------------------
+$rExSub = Api -Method PUT -Path ("/api/exercices/" + $exId + "/soumettre") -Token $sfc
+Check "Soumission de l'exercice (statut SOUMIS)" ((IsOk $rExSub) -and ($rExSub.Data.statut -eq "SOUMIS")) (Short $rExSub)
+
+$rExVal = Api -Method PUT -Path ("/api/exercices/" + $exId + "/valider") -Token $dg
+Check "Le DG valide l'exercice (statut VALIDE)" ((IsOk $rExVal) -and ($rExVal.Data.statut -eq "VALIDE")) (Short $rExVal)
+
+$rLigApres = Api -Method POST -Path $ligPath -Token $sfc -Body @{ libelle = "Ligne tardive"; montantPrevisionnel = 10 }
+Check "Ajout d'une ligne sur un exercice VALIDE refuse (400)" ($rLigApres.Status -eq 400) (Short $rLigApres)
 
 # ---------------------------------------------------------------------
 Section "4. Tiers (RG16 : un tiers peut etre creancier ET debiteur)"
@@ -342,6 +349,12 @@ $rEx1 = Api -Method POST -Path "/api/engagements" -Token $sfc -Body @{ ligneBudg
 Check "RG6 : credit insuffisant refuse (400)" ($rEx1.Status -eq 400) (Short $rEx1)
 Check "RG6 : le message parle du credit" (Has $rEx1 "insuffisant") (Short $rEx1)
 
+$rExR = Api -Method POST -Path "/api/engagements" -Token $sfc -Body @{ ligneBudgetaireId = $lR; tiersId = $tCred; montant = 100 }
+Check "Engagement sur une ligne de RECETTE refuse (400)" ($rExR.Status -eq 400) (Short $rExR)
+
+$rLqSup = Api -Method POST -Path "/api/liquidations" -Token $sfc -Body @{ engagementId = $e1; montantLiquide = 999999999 }
+Check "Liquidation superieure a l'engagement refusee (400)" ($rLqSup.Status -eq 400) (Short $rLqSup)
+
 $rEx2 = Api -Method POST -Path "/api/engagements" -Token $sfc -Body @{ ligneBudgetaireId = $lA; tiersId = $tCred; montant = -5; montantEngage = -5 }
 Check "Engagement a montant negatif refuse (400)" ($rEx2.Status -eq 400) (Short $rEx2)
 
@@ -352,6 +365,10 @@ $rLq = Api -Method POST -Path "/api/liquidations" -Token $sfc -Body @{ engagemen
 Check "Liquidation de 190 000 (HTTP 2xx)" (IsOk $rLq) (Short $rLq)
 $lq1 = $rLq.Data.id
 if ($null -eq $lq1) { Abort "Impossible de continuer sans liquidation." }
+Check "Liquidation : le reliquat degage est de 10 000 (200 000 engages - 190 000 liquides)" ((D $rLq.Data.montantDegage) -eq 10000) (Short $rLq)
+$rLA2 = Api -Method GET -Path ("/api/lignes-budgetaires/" + $lA) -Token $sfc
+Check "Degagement : consomme ligne A = 190 000 (le reliquat est restitue)" ((D $rLA2.Data.montantConsomme) -eq 190000) (Short $rLA2)
+Check "Degagement : disponible ligne A = 810 000" ((D $rLA2.Data.montantDisponible) -eq 810000) (Short $rLA2)
 
 $rLq2 = Api -Method POST -Path "/api/liquidations" -Token $sfc -Body @{ engagementId = $e1; montantLiquide = 190000 }
 Check "Double liquidation du meme engagement refusee (400)" ($rLq2.Status -eq 400) (Short $rLq2)
@@ -412,44 +429,80 @@ $rAn2 = Api -Method POST -Path ("/api/mandats/" + $m1 + "/annuler") -Token $sfc 
 Check "Double annulation du meme mandat refusee (400)" ($rAn2.Status -eq 400) (Short $rAn2)
 
 # ---------------------------------------------------------------------
-Section "6. Avant-projet de budget"
+Section "6. Cycle de vie d'un exercice (soumission, rejet, validation, cloture)"
 # ---------------------------------------------------------------------
-$rAP = Api -Method POST -Path ("/api/avant-projets/exercice/" + $exId) -Token $sfc
-Check "Elaboration de l'avant-projet (HTTP 2xx)" (IsOk $rAP) (Short $rAP)
-$apId = $rAP.Data.id
-if ($null -eq $apId) { Abort "Impossible de continuer sans avant-projet." }
-Check "Avant-projet : statut EN_ELABORATION" ($rAP.Data.statut -eq "EN_ELABORATION") (Short $rAP)
+$annee2 = $annee + 1
+$rEx2c = Api -Method POST -Path "/api/exercices" -Token $sfc -Body @{ annee = $annee2 }
+Check "Creation d'un 2e exercice (statut EN_PREPARATION)" ((IsOk $rEx2c) -and ($rEx2c.Data.statut -eq "EN_PREPARATION")) (Short $rEx2c)
+$ex2 = $rEx2c.Data.numExercice
+if ($null -eq $ex2) { Abort "Impossible de continuer sans 2e exercice." }
 
-$rAP2 = Api -Method POST -Path ("/api/avant-projets/exercice/" + $exId) -Token $sfc
-Check "Un 2e avant-projet pour le meme exercice est refuse (400)" ($rAP2.Status -eq 400) (Short $rAP2)
+$rExDup = Api -Method POST -Path "/api/exercices" -Token $sfc -Body @{ annee = $annee2 }
+Check "Deux exercices pour la meme annee refuses (400)" ($rExDup.Status -eq 400) (Short $rExDup)
 
-$rAPv0 = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/valider") -Token $dg
-Check "Valider un avant-projet non soumis est refuse (400)" ($rAPv0.Status -eq 400) (Short $rAPv0)
+$rExBad = Api -Method POST -Path "/api/exercices" -Token $sfc -Body @{ annee = 1500 }
+Check "Annee invalide refusee (400)" ($rExBad.Status -eq 400) (Short $rExBad)
 
-$rAPs = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/soumettre") -Token $sfc
-Check "Soumission (HTTP 2xx, statut SOUMIS)" ((IsOk $rAPs) -and ($rAPs.Data.statut -eq "SOUMIS")) (Short $rAPs)
+$rExCsc = Api -Method POST -Path "/api/exercices" -Token $csc -Body @{ annee = ($annee + 2) }
+Check "Le Commercial ne peut PAS creer d'exercice (403)" ($rExCsc.Status -eq 403) (Short $rExCsc)
 
-$rAPv1 = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/valider") -Token $sfc
-Check "Le Service Financier ne peut PAS valider (403)" ($rAPv1.Status -eq 403) (Short $rAPv1)
+$rSubVide = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/soumettre") -Token $sfc
+Check "Soumettre un budget sans ligne est refuse (400)" ($rSubVide.Status -eq 400) (Short $rSubVide)
 
-$rAPr1 = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/rejeter") -Token $sfc -Body @{ motif = "test" }
-Check "Le Service Financier ne peut PAS rejeter (403)" ($rAPr1.Status -eq 403) (Short $rAPr1)
+$lig2Path = "/api/lignes-budgetaires/paragraphe/" + $paraId + "/exercice/" + $ex2
+$rL2 = Api -Method POST -Path $lig2Path -Token $sfc -Body @{ libelle = "Ligne exercice 2"; montantPrevisionnel = 100000 }
+Check "Creation d'une ligne sur le 2e exercice" (IsOk $rL2) (Short $rL2)
+$l2 = $rL2.Data.id
 
-$rAPr2 = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/rejeter") -Token $dg -Body @{ motif = "Credits de formation sous-estimes" }
-Check "Le DG rejette avec motif (statut REJETE)" ((IsOk $rAPr2) -and ($rAPr2.Data.statut -eq "REJETE")) (Short $rAPr2)
-Check "Le motif de rejet est conserve" ($rAPr2.Data.motifRejet -eq "Credits de formation sous-estimes") (Short $rAPr2)
+$rEng2 = Api -Method POST -Path "/api/engagements" -Token $sfc -Body @{ ligneBudgetaireId = $l2; tiersId = $tCred; montant = 1000 }
+Check "Engagement refuse tant que l'exercice n'est pas VALIDE (400)" ($rEng2.Status -eq 400) (Short $rEng2)
 
-$rAPs2 = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/soumettre") -Token $sfc
-Check "Re-soumission apres rejet" ((IsOk $rAPs2) -and ($rAPs2.Data.statut -eq "SOUMIS")) (Short $rAPs2)
+$rValNon = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/valider") -Token $dg
+Check "Valider un exercice non soumis est refuse (400)" ($rValNon.Status -eq 400) (Short $rValNon)
 
-$rAPv2 = Api -Method PUT -Path ("/api/avant-projets/" + $apId + "/valider") -Token $dg
-Check "Le DG valide (statut VALIDE)" ((IsOk $rAPv2) -and ($rAPv2.Data.statut -eq "VALIDE")) (Short $rAPv2)
-Check "Validateur correct, sans mot de passe expose" (($rAPv2.Data.validateur.login -eq $LOGIN_DG) -and (-not (Has $rAPv2 "motDePasse"))) (Short $rAPv2)
+$rSub = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/soumettre") -Token $sfc
+Check "Soumission (statut SOUMIS)" ((IsOk $rSub) -and ($rSub.Data.statut -eq "SOUMIS")) (Short $rSub)
+
+$rL2b = Api -Method POST -Path $lig2Path -Token $sfc -Body @{ libelle = "Ligne apres soumission"; montantPrevisionnel = 10 }
+Check "Ajout de ligne refuse pendant que l'exercice est SOUMIS (400)" ($rL2b.Status -eq 400) (Short $rL2b)
+
+$rVal1 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/valider") -Token $sfc
+Check "Le Service Financier ne peut PAS valider (403)" ($rVal1.Status -eq 403) (Short $rVal1)
+
+$rRej1 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/rejeter") -Token $sfc -Body @{ motif = "test" }
+Check "Le Service Financier ne peut PAS rejeter (403)" ($rRej1.Status -eq 403) (Short $rRej1)
+
+$rRejSans = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/rejeter") -Token $dg -Body @{ motif = "" }
+Check "Rejet sans motif refuse (400)" ($rRejSans.Status -eq 400) (Short $rRejSans)
+
+$rRej2 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/rejeter") -Token $dg -Body @{ motif = "Credits de formation sous-estimes" }
+Check "Le DG rejette avec motif (statut REJETE)" ((IsOk $rRej2) -and ($rRej2.Data.statut -eq "REJETE")) (Short $rRej2)
+Check "Le motif de rejet est conserve" ($rRej2.Data.motifRejet -eq "Credits de formation sous-estimes") (Short $rRej2)
+
+$rL2c = Api -Method POST -Path $lig2Path -Token $sfc -Body @{ libelle = "Ligne de correction"; montantPrevisionnel = 50000 }
+Check "Apres un rejet, on peut corriger (ajout de ligne accepte)" (IsOk $rL2c) (Short $rL2c)
+
+$rSub2 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/soumettre") -Token $sfc
+Check "Re-soumission apres rejet" ((IsOk $rSub2) -and ($rSub2.Data.statut -eq "SOUMIS")) (Short $rSub2)
+
+$rVal2 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/valider") -Token $dg
+Check "Le DG valide (statut VALIDE)" ((IsOk $rVal2) -and ($rVal2.Data.statut -eq "VALIDE")) (Short $rVal2)
+Check "Validateur correct, sans mot de passe expose" (($rVal2.Data.validateur.login -eq $LOGIN_DG) -and (-not (Has $rVal2 "motDePasse"))) (Short $rVal2)
+
+$rClo1 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/cloturer") -Token $sfc
+Check "Le Service Financier ne peut PAS cloturer (403)" ($rClo1.Status -eq 403) (Short $rClo1)
+
+$rClo2 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/cloturer") -Token $dg
+Check "Le DG cloture l'exercice (statut CLOTURE)" ((IsOk $rClo2) -and ($rClo2.Data.statut -eq "CLOTURE")) (Short $rClo2)
+
+$rClo3 = Api -Method PUT -Path ("/api/exercices/" + $ex2 + "/cloturer") -Token $dg
+Check "Double cloture refusee (400)" ($rClo3.Status -eq 400) (Short $rClo3)
 
 $rExs = Api -Method GET -Path "/api/exercices" -Token $sfc
 $exTrouve = $null
 if (IsOk $rExs) { $exTrouve = @($rExs.Data | Where-Object { [string]$_.numExercice -eq [string]$exId })[0] }
-Check "L'exercice est passe au statut VALIDE apres validation de l'avant-projet" (($null -ne $exTrouve) -and ($exTrouve.statut -eq "VALIDE")) ("statut lu = [" + $exTrouve.statut + "] pour exId = " + $exId)
+Check "L'exercice principal est bien VALIDE dans la liste" (($null -ne $exTrouve) -and ($exTrouve.statut -eq "VALIDE")) ("statut lu = [" + $exTrouve.statut + "] pour exId = " + $exId)
+
 # ---------------------------------------------------------------------
 Section "7. Budget modificatif (reaffectation entre lignes)"
 # ---------------------------------------------------------------------
@@ -522,6 +575,9 @@ Check "Le Service Financier ne peut PAS editer un titre (403)" ($rT1b.Status -eq
 
 $rT1c = Api -Method POST -Path "/api/titres-recette" -Token $dg -Body @{ ligneBudgetaireId = $lR; tiersId = $tDeb; montantInitial = 1000 }
 Check "Le DG ne peut PAS editer un titre (403)" ($rT1c.Status -eq 403) (Short $rT1c)
+
+$rT1s = Api -Method POST -Path "/api/titres-recette" -Token $csc -Body @{ ligneBudgetaireId = $lA; tiersId = $tDeb; montantInitial = 1000 }
+Check "Titre de recette sur une ligne de DEPENSE refuse (400)" ($rT1s.Status -eq 400) (Short $rT1s)
 
 $rT1d = Api -Method POST -Path "/api/titres-recette" -Token $csc -Body @{ ligneBudgetaireId = $lR; tiersId = $tDeb; montantInitial = -1 }
 Check "Titre a montant negatif refuse (400)" ($rT1d.Status -eq 400) (Short $rT1d)
@@ -632,6 +688,16 @@ else {
 }
 
 # ---------------------------------------------------------------------
+Section "12b. Droits d'acces de la chaine de depense"
+# ---------------------------------------------------------------------
+$rDa1 = Api -Method POST -Path "/api/engagements" -Token $csc -Body @{ ligneBudgetaireId = $lA; tiersId = $tCred; montant = 10 }
+Check "Le Commercial ne peut PAS engager une depense (403)" ($rDa1.Status -eq 403) (Short $rDa1)
+$rDa2 = Api -Method POST -Path "/api/tiers" -Token $csc -Body @{ raisonSocialeOuNom = "X"; role = "CREANCIER" }
+Check "Le Commercial ne peut PAS creer un tiers (403)" ($rDa2.Status -eq 403) (Short $rDa2)
+$rDa3 = Api -Method POST -Path ("/api/titres/" + $tId + "/chapitres") -Token $dg -Body @{ code = "CX"; libelle = "X" }
+Check "Le DG ne peut PAS modifier la nomenclature (403)" ($rDa3.Status -eq 403) (Short $rDa3)
+
+# ---------------------------------------------------------------------
 Section "13. CORS (Angular sur le port 4200) et Swagger"
 # ---------------------------------------------------------------------
 try {
@@ -654,4 +720,4 @@ Check "Documentation OpenAPI /v3/api-docs accessible (HTTP 200)" ($rDoc.Status -
 
 Write-Host ""
 Write-Host ("Donnees de test creees : exercice " + $annee + " (id " + $exId + "), utilisateur " + $testLogin) -ForegroundColor DarkGray
-Summary
+Summary

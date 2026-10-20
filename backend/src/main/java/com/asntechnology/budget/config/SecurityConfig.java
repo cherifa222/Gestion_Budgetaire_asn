@@ -65,18 +65,44 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+
+                        // ---- Directeur General ----
                         .requestMatchers("/api/mandats/*/signer").hasRole("DG")
-                        .requestMatchers("/api/avant-projets/*/valider").hasRole("DG")
-                        .requestMatchers("/api/avant-projets/*/rejeter").hasRole("DG")
+                        .requestMatchers("/api/exercices/*/valider").hasRole("DG")
+                        .requestMatchers("/api/exercices/*/rejeter").hasRole("DG")
+                        .requestMatchers("/api/exercices/*/cloturer").hasRole("DG")
                         .requestMatchers("/api/budgets-modificatifs/*/valider").hasRole("DG")
                         .requestMatchers("/api/budgets-modificatifs/*/rejeter").hasRole("DG")
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/titres-recette").hasRole("SERVICE_COMMERCIAL")
-                        .requestMatchers("/api/titres-recette/*/enregistrer").hasRole("SERVICE_FINANCIER")
-                        .requestMatchers("/api/encaissements/**").hasRole("SERVICE_FINANCIER")
-                        .requestMatchers("/api/titres-recette/*/annuler").hasRole("SERVICE_FINANCIER")
-                        .requestMatchers("/api/titres-recette/*/reduire").hasRole("SERVICE_FINANCIER")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/utilisateurs").hasRole("DG")
                         .requestMatchers("/api/utilisateurs/*/deverrouiller").hasRole("DG")
+
+                        // ---- Service Commercial ----
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/titres-recette").hasRole("SERVICE_COMMERCIAL")
+
+                        // ---- Service Financier : elaboration du budget et nomenclature ----
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/exercices").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/exercices/*/soumettre").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/titres/**").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/lignes-budgetaires/**").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/tiers").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/tiers/*").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/budgets-modificatifs").hasRole("SERVICE_FINANCIER")
+
+                        // ---- Service Financier : chaine de la depense ----
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/engagements").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/liquidations").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/mandats/emettre/*").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/mandats/*/annuler").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/bordereaux-mandats").hasRole("SERVICE_FINANCIER")
+
+                        // ---- Service Financier : recettes ----
+                        .requestMatchers("/api/titres-recette/*/enregistrer").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/titres-recette/*/annuler").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/titres-recette/*/reduire").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers("/api/encaissements/**").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/bordereaux-titres-recette").hasRole("SERVICE_FINANCIER")
+
+                        // ---- Tout le reste : utilisateur connecte (consultation) ----
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

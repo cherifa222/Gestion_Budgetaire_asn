@@ -24,6 +24,9 @@ public class EngagementDepenseService {
             montant) {
         LigneBudgetaire ligne = ligneBudgetaireRepository.findById(ligneBudgetaireId).orElseThrow(() -> new IllegalArgumentException("Ligne budgetaire introuvable"));
         Tiers tiers = tiersRepository.findById(tiersId).orElseThrow(() -> new IllegalArgumentException("Tiers introuvable"));
+        RegleExecution.exigerSens(ligne, SensLigne.DEPENSE, "un engagement de depense");
+        RegleExecution.exigerExerciceExecutoire(ligne);
+
         BigDecimal disponible = ligne.getMontantDisponible();
         if (montant.compareTo(disponible) > 0) {
             throw new CreditInsuffisantException(

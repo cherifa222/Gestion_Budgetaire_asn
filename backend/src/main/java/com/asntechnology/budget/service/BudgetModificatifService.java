@@ -28,6 +28,10 @@ public class BudgetModificatifService {
         ExerciceBudgetaire exercice =
                 exerciceBudgetaireRepository.findById(request.getExerciceId())
                         .orElseThrow(() -> new IllegalArgumentException("Exercice introuvable"));
+        if (exercice.getStatut() != StatutExercice.VALIDE) {
+            throw new IllegalStateException("Un budget modificatif ne peut porter que sur un exercice valide "
+                    + "(statut actuel : " + exercice.getStatut() + ")");
+        }
         BudgetModificatif budgetModificatif = new BudgetModificatif();
         budgetModificatif.setExercice(exercice);
         budgetModificatif.setMotif(request.getMotif());
@@ -36,7 +40,11 @@ public class BudgetModificatifService {
         for (ImpactRequest impactRequest : request.getImpacts()) {
             LigneBudgetaire ligne =
                     ligneBudgetaireRepository.findById(impactRequest.getLigneBudgetaireId()).orElseThrow(() -> new IllegalArgumentException("Ligne budgetaire introuvable"));
-                                    ImpactBudgetaire impact = new ImpactBudgetaire();
+            if (!ligne.getExercice().getNumExercice().equals(exercice.getNumExercice())) {
+                throw new IllegalStateException("La ligne '" + ligne.getLibelle()
+                        + "' n'appartient pas a l'exercice " + exercice.getAnnee());
+            }
+            ImpactBudgetaire impact = new ImpactBudgetaire();
             impact.setBudgetModificatif(budgetModificatif);
             impact.setLigneBudgetaire(ligne);
             impact.setMontantAjustement(impactRequest.getMontant());
