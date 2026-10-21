@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+  "prestart": "node scripts/maj-date.mjs",
+  "start": "ng serve --proxy-config proxy.conf.json",
+  "prebuild": "node scripts/maj-date.mjs",
+  "build": "ng build"
   },
   "private": true,
   "packageManager": "npm@11.17.0",
@@ -17,6 +17,8 @@
     "@angular/forms": "^22.1.0",
     "@angular/platform-browser": "^22.1.0",
     "@angular/router": "^22.1.0",
+    "@fontsource/source-sans-3": "^5.3.1",
+    "bootstrap": "5.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

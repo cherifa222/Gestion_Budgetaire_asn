@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /connexion
+Disallow: /
