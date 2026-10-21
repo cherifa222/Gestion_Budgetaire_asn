@@ -20,6 +20,7 @@ public class DataSeeder implements CommandLineRunner {
         creerSiAbsent("dg.kabore", "Lassana KABORE", Role.DG, "dg2026");
         creerSiAbsent("a.odg", "Ali OUEDRAOGO", Role.SERVICE_FINANCIER, "sf2026");
         creerSiAbsent("a.drabo", "Antoine DRABO", Role.SERVICE_COMMERCIAL, "sc2026");
+        creerSiAbsent("admin", "Administrateur", Role.ADMIN, "admin2026");
     }
     private void creerSiAbsent(String login, String nom, Role role, String
             motDePasseClair) {

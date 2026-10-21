@@ -1,8 +1,7 @@
 package com.asntechnology.budget.config;
-
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -73,8 +72,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/exercices/*/cloturer").hasRole("DG")
                         .requestMatchers("/api/budgets-modificatifs/*/valider").hasRole("DG")
                         .requestMatchers("/api/budgets-modificatifs/*/rejeter").hasRole("DG")
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/utilisateurs").hasRole("DG")
-                        .requestMatchers("/api/utilisateurs/*/deverrouiller").hasRole("DG")
+                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/utilisateurs").hasAnyRole("ADMIN", "DG")
+                        .requestMatchers("/api/utilisateurs/*/deverrouiller").hasAnyRole("ADMIN", "DG")
+                        .requestMatchers("/api/utilisateurs/*/verrouiller", "/api/utilisateurs/*/mot-de-passe")
+                        .hasRole("ADMIN")
 
                         // ---- Service Commercial ----
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/titres-recette").hasRole("SERVICE_COMMERCIAL")
@@ -102,7 +104,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/encaissements/**").hasRole("SERVICE_FINANCIER")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/bordereaux-titres-recette").hasRole("SERVICE_FINANCIER")
 
-                        // ---- Tout le reste : utilisateur connecte (consultation) ----
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
