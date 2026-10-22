@@ -25,7 +25,15 @@ export interface Utilisateur {
  compteVerrouille: boolean;
  nombreTentativesEchouees: number;
 }
-export interface Tiers { id: number; raisonSocialeOuNom?: string; }
+export type RoleTiers = "CREANCIER" | "DEBITEUR" | "LES_DEUX";
+export interface Tiers {
+ id: number;
+ raisonSocialeOuNom: string;
+ contact?: string | null;
+ adresse?: string | null;
+ compteBancaire?: string | null;
+ role: RoleTiers;
+}
 export interface Mandat {
  id: number;
  montant: number;
@@ -41,4 +49,37 @@ export interface TitreRecette {
  montantRegle: number;
  statut: string;
  tiers?: Tiers;
+}
+// ----- Nomenclature budgétaire (jour 4) -----
+export interface Paragraphe { id: number; code: string; libelle: string; }
+export interface Article { id: number; code: string; libelle: string; paragraphes: Paragraphe[]; }
+export interface Chapitre { id: number; code: string; libelle: string; articles: Article[]; }
+export interface Titre { id: number; code: string; libelle: string; chapitres: Chapitre[]; }
+export type SensLigne = "DEPENSE" | "RECETTE";
+export interface LigneBudgetaire {
+ id: number;
+ libelle: string;
+ montantPrevisionnel: number;
+ montantConsomme: number;
+ montantDisponible: number; // calculé par le serveur, jamais par le frontend
+ codeComplet: string; // forme T.C.A.P, calculée par le serveur
+ sens: SensLigne;
+}
+// ----- Budget modificatif (jour 5) -----
+export type SensAjustement = "AUGMENTATION" | "DIMINUTION";
+export interface Impact {
+ id: number;
+ montantAjustement: number;
+ sens: SensAjustement;
+ ligneBudgetaire: LigneBudgetaire;
+}
+export interface BudgetModificatif {
+ id: number;
+ date: string;
+ motif: string;
+ statut: string;
+ motifRejet?: string | null;
+ exercice?: { id: number; annee: number };
+ validateur?: { nom: string } | null;
+ impacts: Impact[];
 }

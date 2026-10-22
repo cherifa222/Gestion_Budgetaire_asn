@@ -1,6 +1,6 @@
- import { authGuard, dejaConnecteGuard, roleGuard } from "./core/auth.guard";
-import { TOUS_LES_METIERS } from "./core/menu";
 import { Routes } from "@angular/router";
+import { authGuard, dejaConnecteGuard, roleGuard } from "./core/auth.guard";
+import { TOUS_LES_METIERS } from "./core/menu";
 import { ShellComponent } from "./structure/shell.component";
 export const routes: Routes = [
  {
@@ -31,13 +31,20 @@ export const routes: Routes = [
  title: "Exercices budgétaires",
  canActivate: [roleGuard(...TOUS_LES_METIERS)],
  loadComponent: () => import("./pages/exercices/exercices.component").then(m => m.ExercicesComponent),
-},
-{
+ },
+ {
+ path: "budget",
+ title: "Budget",
+ canActivate: [roleGuard(...TOUS_LES_METIERS)],
+ loadComponent: () => import("./pages/budget/budget.component").then(m => m.BudgetComponent),
+ },
+ {
  path: "utilisateurs",
  title: "Gestion des utilisateurs",
  canActivate: [roleGuard("ADMIN")],
- loadComponent: () => import("./pages/utilisateurs/utilisateurs.component").then(m => m.UtilisateursComponent),
-},
+ loadComponent: () => import("./pages/utilisateurs/utilisateurs.component").then(m =>
+ m.UtilisateursComponent),
+ },
  ],
  },
  {

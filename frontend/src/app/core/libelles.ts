@@ -1,4 +1,4 @@
-import { Role } from "./modeles";
+import { Role, RoleTiers, SensAjustement, SensLigne } from "./modeles";
 export const LIBELLE_ROLE: Record<Role, string> = {
  DG: "Directeur général",
  SERVICE_FINANCIER: "Service financier",
@@ -9,6 +9,7 @@ export interface StatutAffiche { libelle: string; classe: "neutre" | "info" | "s
 // Un seul dictionnaire pour tous les statuts de l'application
 export const STATUTS: Record<string, StatutAffiche> = {
  EN_PREPARATION: { libelle: "En préparation", classe: "neutre" },
+ EN_ELABORATION: { libelle: "En élaboration", classe: "neutre" },
  SOUMIS: { libelle: "Soumis", classe: "info" },
  VALIDE: { libelle: "Validé", classe: "succes" },
  REJETE: { libelle: "Rejeté", classe: "danger" },
@@ -23,4 +24,17 @@ export const STATUTS: Record<string, StatutAffiche> = {
  REDUIT: { libelle: "Réduit", classe: "alerte" },
  ENGAGE: { libelle: "Engagé", classe: "info" },
  LIQUIDE: { libelle: "Liquidé", classe: "succes" },
+};
+export const LIBELLE_SENS: Record<SensLigne, string> = {
+ DEPENSE: "Dépense",
+ RECETTE: "Recette",
+};
+export const LIBELLE_AJUSTEMENT: Record<SensAjustement, string> = {
+ AUGMENTATION: "Augmentation",
+ DIMINUTION: "Diminution",
+};
+export const LIBELLE_ROLE_TIERS: Record<RoleTiers, string> = {
+ CREANCIER: "Créancier (fournisseur)",
+ DEBITEUR: "Débiteur (client)",
+ LES_DEUX: "Créancier et débiteur",
 };
