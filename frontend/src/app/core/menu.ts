@@ -9,4 +9,16 @@ export const MENU: GroupeMenu[] = [
  { libelle: "Accueil", route: "/accueil", roles: [...TOUS_LES_METIERS, "ADMIN"] },
  ],
  },
+ {
+ titre: "Prévision",
+ entrees: [
+ { libelle: "Exercices budgétaires", route: "/exercices", roles: TOUS_LES_METIERS },
+ ],
+ },
+ {
+ titre: "Administration",
+ entrees: [
+ { libelle: "Utilisateurs", route: "/utilisateurs", roles: ["ADMIN"] },
+ ],
+ },
 ];
