@@ -6,14 +6,17 @@ import { MENU } from "../core/menu";
 import { ThemeService } from "../core/theme.service";
 import { DERNIERE_MISE_A_JOUR } from "../core/version";
 @Component({
- selector: "app-shell",
+   selector: "app-shell",
  standalone: true,
  imports: [RouterOutlet, RouterLink, RouterLinkActive],
  template: `
  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
  <div class="application">
  <nav class="menu-lateral" [class.ouvert]="menuOuvert()" aria-label="Menu principal">
- <div class="marque"><strong>SIGB</strong><span>ASN Technology</span></div>
+ <div class="marque">
+ <img class="logo" src="C:\Users\Araf\Desktop\logo_asn.jpg" alt="Logo ASN Technology" width="120" height="76">
+ <strong>SIGB</strong><span>ASN Technology</span>
+ </div>
  @for (groupe of groupes(); track groupe.titre) {
  <div class="groupe">
  <p class="groupe-titre">{{ groupe.titre }}</p>
@@ -54,6 +57,7 @@ import { DERNIERE_MISE_A_JOUR } from "../core/version";
  overflow-y: auto; padding: 1.25rem 0; }
  .marque { padding: 0 1.25rem 1.25rem; display: flex; flex-direction: column; border-bottom: 1px solid #fff; }
  .marque strong { font-size: 1.6rem; letter-spacing: .04em; }
+ .logo { display: block; width: 120px; height: auto; margin-bottom: .75rem; }
  .groupe { padding-top: 1.1rem; }
  .groupe-titre { margin: 0 0 .3rem; padding: 0 1.25rem; font-size: .75rem; font-weight: 700;
  text-transform: uppercase; letter-spacing: .08em; }
@@ -76,7 +80,7 @@ import { DERNIERE_MISE_A_JOUR } from "../core/version";
  }
  .bouton-menu { display: none; }
  @media (max-width: 991px) {
-    .application { grid-template-columns: minmax(0, 1fr); }
+ .application { grid-template-columns: minmax(0, 1fr); }
  .menu-lateral { position: fixed; left: 0; top: 0; width: var(--largeur-menu); z-index: 1000;
  transform: translateX(-100%); visibility: hidden; transition: transform .2s; }
  .menu-lateral.ouvert { transform: none; visibility: visible; }

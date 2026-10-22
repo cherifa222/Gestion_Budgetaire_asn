@@ -26,7 +26,9 @@ export const jetonInterceptor: HttpInterceptorFn = (req, next) => {
  return next(req);
 };
 function messageDe(err: HttpErrorResponse): string {
- if (err.status === 0) return "Le serveur ne répond pas. Vérifiez que le backend est démarré.";
+ if ([0, 502, 503, 504].includes(err.status)) {
+ return "Le serveur ne répond pas. Vérifiez que le backend (IntelliJ) et PostgreSQL sont démarrés.";
+ }
  const corps = err.error;
  if (corps && typeof corps === "object" && typeof corps.erreur === "string") return corps.erreur;
  if (err.status === 403) return "Vous n'avez pas les droits nécessaires pour cette action.";

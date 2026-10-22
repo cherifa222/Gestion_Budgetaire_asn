@@ -16,10 +16,12 @@ const MESSAGES_AUTORISES = ["Votre session a expiré. Reconnectez-vous.", "Vous 
  template: `
  <div class="page-connexion">
  <section class="panneau" aria-label="Présentation du logiciel">
+ <img class="logo" src="logo-asn.jpg" alt="Logo ASN Technology" width="150" height="94">
  <p class="panneau-marque">SIGB</p>
  <p class="panneau-titre">Système intégré de gestion budgétaire</p>
- <p class="panneau-texte">Prévision et exécution du budget </p>
- <p class="panneau-pied">ASN Technology</p>
+ <p class="panneau-texte">Prévision et exécution du budget : nomenclature, dépenses, recettes et états de
+ situation.</p>
+ <p class="panneau-pied">ASN Technology, Ouagadougou</p>
  </section>
  <main class="zone-formulaire" id="contenu">
  <form class="formulaire" [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
@@ -36,6 +38,8 @@ const MESSAGES_AUTORISES = ["Votre session a expiré. Reconnectez-vous.", "Vous 
  <app-champ-mot-de-passe [controle]="formulaire.controls.motDePasse" identifiant="mot-de-passe" />
  </div>
  <button type="submit" class="btn btn-principal w-100" [appOccupe]="enCours()">Se connecter</button>
+ <p class="aide-champ mt-3">Les comptes sont créés par
+ l'administrateur. Si votre compte est verrouillé, contactez-le.</p>
  </form>
  </main>
  </div>
@@ -47,6 +51,7 @@ const MESSAGES_AUTORISES = ["Votre session a expiré. Reconnectez-vous.", "Vous 
  .panneau-marque { font-size: 3rem; font-weight: 700; letter-spacing: .04em; margin: 0 0 1rem; }
  .panneau-titre { font-size: 1.5rem; font-weight: 600; margin: 0 0 1rem; }
  .panneau-texte { max-width: 26rem; margin: 0; }
+ .logo { display: block; width: 150px; height: auto; margin: 0 0 2rem; }
  .panneau-pied { margin: auto 0 0; padding-top: 2rem; }
  .zone-formulaire { display: flex; align-items: center; justify-content: center; padding: 2rem; }
  .formulaire { width: min(24rem, 100%); }
@@ -55,6 +60,7 @@ const MESSAGES_AUTORISES = ["Votre session a expiré. Reconnectez-vous.", "Vous 
  .page-connexion { grid-template-columns: minmax(0, 1fr); }
  .panneau { padding: 1.5rem; }
  .panneau-marque { font-size: 2rem; margin-bottom: .25rem; }
+ .logo { width: 90px; margin-bottom: 1rem; }
  .panneau-texte, .panneau-pied { display: none; }
  }
  `],
@@ -106,7 +112,7 @@ export class ConnexionComponent {
  }
  private messageConnexion(e: ErreurApi): string {
  if (e.statut === 423) {
- return "Compte verrouillé . Contactez l'administrateur pour le déverrouiller.";
+ return "Compte verrouillé après trois tentatives échouées. Contactez l'administrateur pour le déverrouiller.";
  }
  if (e.statut === 0 || e.statut >= 500) return e.message;
  return "Identifiant ou mot de passe incorrect.";
