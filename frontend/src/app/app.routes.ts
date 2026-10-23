@@ -39,11 +39,17 @@ export const routes: Routes = [
  loadComponent: () => import("./pages/budget/budget.component").then(m => m.BudgetComponent),
  },
  {
- path: "budgets-modificatifs",
+    path: "budgets-modificatifs",
  title: "Budgets modificatifs",
  canActivate: [roleGuard(...TOUS_LES_METIERS)],
  loadComponent: () => import("./pages/budgets-modificatifs/budgets-modificatifs.component")
  .then(m => m.BudgetsModificatifsComponent),
+ },
+ {
+ path: "tiers",
+ title: "Répertoire des tiers",
+ canActivate: [roleGuard(...TOUS_LES_METIERS)],
+ loadComponent: () => import("./pages/tiers/tiers.component").then(m => m.TiersComponent),
  },
  {
  path: "utilisateurs",
