@@ -39,6 +39,13 @@ export const routes: Routes = [
  loadComponent: () => import("./pages/budget/budget.component").then(m => m.BudgetComponent),
  },
  {
+ path: "budgets-modificatifs",
+ title: "Budgets modificatifs",
+ canActivate: [roleGuard(...TOUS_LES_METIERS)],
+ loadComponent: () => import("./pages/budgets-modificatifs/budgets-modificatifs.component")
+ .then(m => m.BudgetsModificatifsComponent),
+ },
+ {
  path: "utilisateurs",
  title: "Gestion des utilisateurs",
  canActivate: [roleGuard("ADMIN")],

@@ -22,7 +22,7 @@ type Etat = "chargement" | "ok" | "echec";
 
     @if (voirExercices) {
       <section class="bloc" aria-labelledby="t-exercices">
-        <h2 id="t-exercices">{{ role === "DG" ? "Exercices à valider" : "Exercices à préparer ou à corriger" }}</h2>
+        <h2 id="t-exercices">{{ role === "DG" ? "Exercices à valider" : "Exercices à préparer" }}</h2>
         @if (etatExercices() === "chargement") { <p class="vide">Chargement en cours.</p> }
         @else if (etatExercices() === "echec") { <p class="message message-erreur">Impossible de charger cette liste.</p> }
         @else if (exercices().length === 0) { <p class="vide">Aucun exercice en attente.</p> }
@@ -75,7 +75,7 @@ type Etat = "chargement" | "ok" | "echec";
     @if (voirMandats) {
       <section class="bloc" aria-labelledby="t-mandats">
         <div class="entete-bloc">
-          <h2 id="t-mandats">{{ role === "DG" ? "Mandats à signer" : "Mandats en attente de signature du Directeur général" }}</h2>
+          <h2 id="t-mandats">{{ role === "DG" ? "Mandats à signer" : "Mandats en attente de signature" }}</h2>
           <button type="button" class="btn btn-secondaire btn-petit no-print" (click)="imprimer()">Imprimer</button>
         </div>
         @if (etatMandats() === "chargement") { <p class="vide">Chargement en cours.</p> }

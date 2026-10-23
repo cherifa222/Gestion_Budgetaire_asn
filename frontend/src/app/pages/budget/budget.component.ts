@@ -174,7 +174,7 @@ function somme(lignes: LigneBudgetaire[], champ: "montantPrevisionnel" | "montan
  <input id="ligne-montant" type="number" min="1" step="1" class="form-control"
  formControlName="montant"
  [class.is-invalid]="ligneInvalide('montant')">
- @if (ligneInvalide('montant')) { <p class="message-champ">Saisissez un montant entier supérieur à
+ @if (ligneInvalide('montant')) { <p class="message-champ">Saisissez un montant supérieur à
  zéro.</p> }
  </div>
  <div class="col-md-3 d-flex align-items-end">
@@ -183,8 +183,6 @@ function somme(lignes: LigneBudgetaire[], champ: "montantPrevisionnel" | "montan
  </div>
  </form>
  } @else if (estFinancier && exerciceChoisi()) {
- <p class="message message-alerte no-print">Les lignes ne peuvent être ajoutées que pendant la préparation
- du budget ou après un rejet.</p>
  }
  @if (etatLignes() === "aucun") { <p class="vide">Aucun exercice sélectionné.</p> }
  @else if (etatLignes() === "chargement") { <p class="vide">Chargement en cours.</p> }
@@ -236,8 +234,6 @@ function somme(lignes: LigneBudgetaire[], champ: "montantPrevisionnel" | "montan
  </tfoot>
  </table>
  </div>
- <p class="aide-champ">Pour les lignes de recette, le suivi ne passe pas par la consommation : il se fait
- avec les titres de recette.</p>
  }
  </section>
  `,

@@ -14,6 +14,7 @@ export const MENU: GroupeMenu[] = [
  entrees: [
  { libelle: "Exercices budgétaires", route: "/exercices", roles: TOUS_LES_METIERS },
  { libelle: "Budget", route: "/budget", roles: TOUS_LES_METIERS },
+ { libelle: "Budgets modificatifs", route: "/budgets-modificatifs", roles: TOUS_LES_METIERS },
  ],
  },
  {

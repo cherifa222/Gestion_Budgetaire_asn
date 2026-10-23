@@ -27,7 +27,6 @@ function ordreDates(g: AbstractControl): ValidationErrors | null {
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Exercices budgétaires</h1>
- <p class="page-sous">Un exercice suit le cycle : en préparation, soumis, validé, puis clôturé.</p>
  </div>
  <button type="button" class="btn btn-secondaire no-print" (click)="imprimer()">Imprimer</button>
  </div>
@@ -74,7 +73,7 @@ function ordreDates(g: AbstractControl): ValidationErrors | null {
  @else {
  <div class="defilement-x">
  <table class="tableau">
- <caption>Liste des exercices, du plus récent au plus ancien</caption>
+ <caption>Liste des exercices</caption>
  <thead>
  <tr><th>Année</th><th>Début</th><th>Fin</th><th>Statut</th><th>Observation</th>
  <th class="no-print">Actions</th></tr>

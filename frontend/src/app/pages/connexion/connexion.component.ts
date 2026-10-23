@@ -16,7 +16,7 @@ const MESSAGES_AUTORISES = ["Votre session a expiré. Reconnectez-vous.", "Vous 
  template: `
  <div class="page-connexion">
  <section class="panneau" aria-label="Présentation du logiciel">
- <img class="logo" src="logo-asn.jpg" alt="Logo ASN Technology" width="150" height="94">
+ <img class="logo" src="C:\Users\Araf\Documents\Gestion_Budgetaire_asn\frontend\public\logo_asn.jpg" alt="Logo ASN Technology" width="150" height="94">
  <p class="panneau-marque">SIGB</p>
  <p class="panneau-titre">Système intégré de gestion budgétaire</p>
  <p class="panneau-texte">Prévision et exécution du budget : nomenclature, dépenses, recettes et états de
