@@ -33,7 +33,7 @@ function normaliser(texte: string | null | undefined): string {
  </div>
  @if (formulaireOuvert()) {
  <section class="bloc no-print" aria-labelledby="t-form">
- <h2 id="t-form">{{ edition() ? "Modifier le tiers" : "Ajouter un tiers" }}</h2>
+ <h2 id="t-form">{{ edition() ? "Modifier le tiers" : "Ajouter un client" }}</h2>
  <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
  <div class="row g-3">
  <div class="col-md-6">

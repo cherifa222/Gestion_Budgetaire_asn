@@ -52,6 +52,13 @@ export const routes: Routes = [
  loadComponent: () => import("./pages/engagements/engagements.component").then(m => m.EngagementsComponent),
  },
  {
+ path: "liquidations",
+ title: "Liquidations",
+ canActivate: [roleGuard(...TOUS_LES_METIERS)],
+ loadComponent: () => import("./pages/liquidations/liquidations.component").then(m =>
+ m.LiquidationsComponent),
+ },
+ {
  path: "tiers",
  title: "Répertoire des tiers",
  canActivate: [roleGuard(...TOUS_LES_METIERS)],
