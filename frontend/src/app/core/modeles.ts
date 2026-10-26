@@ -34,12 +34,40 @@ export interface Tiers {
  compteBancaire?: string | null;
  role: RoleTiers;
 }
+export type StatutEngagement = "ENGAGE" | "LIQUIDE" | "ANNULE";
+export type StatutMandat = "EMIS" | "SIGNE" | "ANNULE";
+export interface EngagementDepense {
+ id: number;
+ montantEngage: number;
+ dateEngagement: string;
+ statut: StatutEngagement;
+ ligneBudgetaire: LigneBudgetaire;
+ tiers: Tiers;
+}
+export interface Liquidation {
+ id: number;
+ montantLiquide: number;
+ datePreparation: string;
+ engagementDepense: EngagementDepense;
+}
 export interface Mandat {
  id: number;
  montant: number;
  dateEmission: string;
- statut: string;
+ statut: StatutMandat;
+ liquidation?: Liquidation;
+ ligneBudgetaire?: LigneBudgetaire;
  tiers?: Tiers;
+ signataire?: { nom: string } | null;
+ bordereauMandat?: { id: number } | null;
+}
+export interface BordereauMandat { id: number; dateEmission: string; }
+export interface AnnulationMandat {
+ id: number;
+ libelle: string;
+ motif: string;
+ date: string;
+ mandat: Mandat;
 }
 export interface TitreRecette {
  id: number;
@@ -64,6 +92,7 @@ export interface LigneBudgetaire {
  montantDisponible: number; // calculé par le serveur, jamais par le frontend
  codeComplet: string; // forme T.C.A.P, calculée par le serveur
  sens: SensLigne;
+ exercice?: { id: number; annee: number };
 }
 // ----- Budget modificatif (jour 5) -----
 export type SensAjustement = "AUGMENTATION" | "DIMINUTION";

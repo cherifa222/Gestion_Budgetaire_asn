@@ -24,7 +24,6 @@ function normaliser(texte: string | null | undefined): string {
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Répertoire des tiers</h1>
- <p class="page-sous">Fournisseurs à payer (créanciers) et clients à facturer (débiteurs).</p>
  </div>
  <div class="d-flex gap-2 no-print">
  @if (estFinancier) { <button type="button" class="btn btn-principal" (click)="ouvrirCreation()">Nouveau
@@ -34,7 +33,7 @@ function normaliser(texte: string | null | undefined): string {
  </div>
  @if (formulaireOuvert()) {
  <section class="bloc no-print" aria-labelledby="t-form">
- <h2 id="t-form">{{ edition() ? "Modifier le tiers" : "Nouveau tiers" }}</h2>
+ <h2 id="t-form">{{ edition() ? "Modifier le tiers" : "Ajouter un tiers" }}</h2>
  <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
  <div class="row g-3">
  <div class="col-md-6">
