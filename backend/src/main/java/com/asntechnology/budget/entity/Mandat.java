@@ -19,6 +19,8 @@ public class Mandat {
     private BigDecimal montant;
     @Column(nullable = false)
     private LocalDate dateEmission = LocalDate.now();
+    @Column(length = 255)
+    private String objet;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutMandat statut = StatutMandat.EMIS;

@@ -103,7 +103,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/titres-recette/*/reduire").hasRole("SERVICE_FINANCIER")
                         .requestMatchers("/api/encaissements/**").hasRole("SERVICE_FINANCIER")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/bordereaux-titres-recette").hasRole("SERVICE_FINANCIER")
-
+                        .requestMatchers(HttpMethod.DELETE, "/api/utilisateurs/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/titres/**", "/api/lignes-budgetaires/*", "/api/mandats/*")
+                        .hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/titres/**", "/api/exercices/*", "/api/lignes-budgetaires/*",
+                                "/api/mandats/*", "/api/bordereaux-mandats/*", "/api/tiers/*").hasRole("SERVICE_FINANCIER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

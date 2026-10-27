@@ -59,6 +59,18 @@ export const routes: Routes = [
  m.LiquidationsComponent),
  },
  {
+ path: "mandats",
+ title: "Mandats",
+ canActivate: [roleGuard(...TOUS_LES_METIERS)],
+ loadComponent: () => import("./pages/mandats/mandats.component").then(m => m.MandatsComponent),
+ },
+ {
+ path: "bordereaux",
+ title: "Bordereaux et annulations",
+ canActivate: [roleGuard(...TOUS_LES_METIERS)],
+ loadComponent: () => import("./pages/bordereaux/bordereaux.component").then(m => m.BordereauxComponent),
+ },
+ {
  path: "tiers",
  title: "Répertoire des tiers",
  canActivate: [roleGuard(...TOUS_LES_METIERS)],
