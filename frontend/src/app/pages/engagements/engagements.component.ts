@@ -6,13 +6,14 @@ import { finalize } from "rxjs";
 import { AuthService } from "../../core/auth.service";
 import { ConfirmationService } from "../../core/confirmation.service";
 import { EngagementService } from "../../core/engagement.service";
+import { DocumentService } from "../../core/document.service";
+import { documentEngagement } from "../../core/documents";
 import { ExerciceService } from "../../core/exercice.service";
 import { LigneService } from "../../core/ligne.service";
 import { EngagementDepense, Exercice, LigneBudgetaire, StatutEngagement, Tiers } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
 import { TiersService } from "../../core/tiers.service";
 import { OccupeDirective } from "../../partage/directives";
-import { EnteteImpressionComponent } from "../../partage/entete-impression.component";
 import { EtiquetteComponent } from "../../partage/etiquette.component";
 type Etat = "chargement" | "ok" | "echec";
 type FiltreStatut = "TOUS" | StatutEngagement;
@@ -24,16 +25,14 @@ function normaliser(texte: string | null | undefined): string {
 @Component({
     selector: "app-engagements",
  standalone: true,
- imports: [DatePipe, DecimalPipe, ReactiveFormsModule, EtiquetteComponent, EnteteImpressionComponent,
+ imports: [DatePipe, DecimalPipe, ReactiveFormsModule, EtiquetteComponent,
  OccupeDirective],
  template: `
- <app-entete-impression titre="Engagements de dépenses" />
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Engagements de dépenses</h1>
  <p class="page-sous">Réservation du crédit avant la liquidation et le paiement.</p>
  </div>
- <button type="button" class="btn btn-secondaire no-print" (click)="imprimer()">Imprimer</button>
  </div>
  @if (estFinancier) {
  <section class="bloc no-print" aria-labelledby="t-nouveau">
@@ -133,7 +132,7 @@ function normaliser(texte: string | null | undefined): string {
  <caption>{{ visibles().length }} engagement(s) affiché(s) sur {{ engagements().length }}</caption>
  <thead>
  <tr><th>N°</th><th>Date</th><th>Exercice</th><th>Ligne</th><th>Bénéficiaire</th>
- <th class="num">Montant engagé (FCFA)</th><th>Statut</th></tr>
+ <th class="num">Montant engagé (FCFA)</th><th>Statut</th><th class="no-print">Document</th></tr>
  </thead>
  <tbody>
  @for (e of visibles(); track e.id) {
@@ -145,12 +144,15 @@ function normaliser(texte: string | null | undefined): string {
  <td>{{ e.tiers.raisonSocialeOuNom }}</td>
  <td class="num">{{ e.montantEngage | number: "1.0-0" }}</td>
  <td><app-etiquette [statut]="e.statut" /></td>
+ <td class="no-print"><button type="button" class="btn btn-secondaire btn-petit"
+ (click)="imprimer(e)">Imprimer</button></td>
  </tr>
  }
  </tbody>
  <tfoot>
  <tr><th colspan="5">Total des engagements affichés</th>
- <td class="num"><strong>{{ totalVisible() | number: "1.0-0" }}</strong></td><td></td></tr>
+ <td class="num"><strong>{{ totalVisible() | number: "1.0-0" }}</strong></td><td></td><td
+ class="no-print"></td></tr>
  </tfoot>
  </table>
  </div>
@@ -167,6 +169,7 @@ export class EngagementsComponent implements OnInit {
  private tiersService = inject(TiersService);
  private confirmation = inject(ConfirmationService);
  private notification = inject(NotificationService);
+ private documents = inject(DocumentService);
  estFinancier = this.auth.role() === "SERVICE_FINANCIER";
  engagements = signal<EngagementDepense[]>([]);
  etat = signal<Etat>("chargement");
@@ -211,7 +214,7 @@ export class EngagementsComponent implements OnInit {
  }
  }
  // ----- Affichage -----
- imprimer() { window.print(); }
+ imprimer(e: EngagementDepense) { this.documents.ouvrir(documentEngagement(e)); }
  changerStatut(e: Event) { this.statutFiltre.set((e.target as HTMLSelectElement).value as FiltreStatut); }
  changerRecherche(e: Event) { this.recherche.set((e.target as HTMLInputElement).value); }
  invalide(nom: "exerciceId" | "ligneId" | "tiersId" | "montant") {

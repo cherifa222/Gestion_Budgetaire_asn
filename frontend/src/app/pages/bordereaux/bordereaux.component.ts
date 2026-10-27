@@ -1,60 +1,24 @@
 import { DatePipe, DecimalPipe } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { forkJoin } from "rxjs";
+import { finalize, forkJoin } from "rxjs";
+import { AuthService } from "../../core/auth.service";
+import { ConfirmationService } from "../../core/confirmation.service";
+import { DocumentService } from "../../core/document.service";
+import { documentAnnulations, documentBordereau } from "../../core/documents";
+import { GestionService } from "../../core/gestion.service";
 import { MandatService } from "../../core/mandat.service";
 import { AnnulationMandat, BordereauMandat, Mandat } from "../../core/modeles";
-import { EnteteImpressionComponent } from "../../partage/entete-impression.component";
+import { NotificationService } from "../../core/notification.service";
+import { OccupeDirective } from "../../partage/directives";
 type Etat = "chargement" | "ok" | "echec";
-type Mode = "liste" | "document" | "annulations";
 @Component({
  selector: "app-bordereaux",
  standalone: true,
- imports: [DatePipe, DecimalPipe, EnteteImpressionComponent],
- host: {
- "[class.imp-document]": "mode() === 'document'",
- "[class.imp-annulations]": "mode() === 'annulations'",
- },
+ imports: [DatePipe, DecimalPipe, OccupeDirective],
  template: `
- <app-entete-impression [titre]="titreImpression()" />
- <div class="d-flex justify-content-between align-items-start gap-3 no-print">
- <div>
  <h1 class="page-titre">Bordereaux et annulations</h1>
- <p class="page-sous">Regroupements de mandats signés et mandats annulés, prêts à imprimer.</p>
- </div>
- <button type="button" class="btn btn-secondaire" (click)="imprimer('liste')">Imprimer la liste</button>
- </div>
- @if (documentOuvert(); as doc) {
- <section class="bloc zone-document" aria-labelledby="t-doc">
- <h2 id="t-doc">Bordereau de mandats n° {{ doc.id }}</h2>
- <p>Émis le {{ doc.dateEmission | date: "dd/MM/yyyy" }}. {{ mandatsDe(doc.id).length }} mandat(s).</p>
- <div class="defilement-x">
- <table class="tableau">
- <thead><tr><th>Mandat n°</th><th>Bénéficiaire</th><th>Ligne</th><th>Signé par</th>
- <th class="num">Montant (FCFA)</th></tr></thead>
- <tbody>
- @for (m of mandatsDe(doc.id); track m.id) {
- <tr>
- <td>{{ m.id }}</td>
- <td>{{ m.tiers?.raisonSocialeOuNom }}</td>
- <td>{{ m.ligneBudgetaire?.codeComplet }}</td>
- <td>{{ m.signataire?.nom }}</td>
- <td class="num">{{ m.montant | number: "1.0-0" }}</td>
- </tr>
- }
- </tbody>
- <tfoot><tr><th colspan="4">Total du bordereau</th>
- <td class="num"><strong>{{ total(doc.id) | number: "1.0-0" }}</strong></td></tr></tfoot>
- </table>
- </div>
- <div class="signatures"><div>Le Service financier</div><div>Le Directeur général</div></div>
- <div class="d-flex gap-2 mt-4 no-print">
- <button type="button" class="btn btn-principal" (click)="imprimer('document')">Imprimer ce
- bordereau</button>
- <button type="button" class="btn btn-secondaire" (click)="fermer()">Fermer</button>
- </div>
- </section>
- }
- <section class="bloc zone-liste" aria-labelledby="t-liste">
+ <p class="page-sous">Regroupements de mandats signés et mandats annulés. Chaque document s'imprime seul.</p>
+ <section class="bloc" aria-labelledby="t-liste">
  <h2 id="t-liste">Bordereaux de mandats</h2>
  @if (etat() === "chargement") { <p class="vide">Chargement en cours.</p> }
  @else if (etat() === "echec") { <p class="message message-erreur">Impossible de charger les données.</p> }
@@ -62,9 +26,9 @@ type Mode = "liste" | "document" | "annulations";
  la page Mandats.</p> }
  @else {
  <div class="defilement-x">
-    <table class="tableau">
+ <table class="tableau">
  <thead><tr><th>N°</th><th>Date</th><th class="num">Mandats</th><th class="num">Total (FCFA)</th>
- <th class="no-print">Action</th></tr></thead>
+ <th>Actions</th></tr></thead>
  <tbody>
  @for (b of bordereaux(); track b.id) {
  <tr>
@@ -72,9 +36,16 @@ type Mode = "liste" | "document" | "annulations";
  <td>{{ b.dateEmission | date: "dd/MM/yyyy" }}</td>
  <td class="num">{{ mandatsDe(b.id).length }}</td>
  <td class="num">{{ total(b.id) | number: "1.0-0" }}</td>
- <td class="no-print">
+ <td>
+ <div class="actions">
  <button type="button" class="btn btn-secondaire btn-petit"
- (click)="ouvrir(b.id)">Ouvrir</button>
+ (click)="imprimer(b)">Imprimer</button>
+ @if (estFinancier) {
+ <button type="button" class="btn btn-risque btn-petit"
+ [appOccupe]="suppressionEnCours() === b.id"
+ (click)="supprimer(b)">Supprimer</button>
+ }
+ </div>
  </td>
  </tr>
  }
@@ -83,11 +54,11 @@ type Mode = "liste" | "document" | "annulations";
  </div>
  }
  </section>
- <section class="bloc zone-annulations" aria-labelledby="t-annul">
+ <section class="bloc" aria-labelledby="t-annul">
  <div class="entete-bloc">
  <h2 id="t-annul">Annulations de mandats</h2>
- <button type="button" class="btn btn-secondaire btn-petit no-print"
- (click)="imprimer('annulations')">Imprimer le bordereau d'annulation</button>
+ <button type="button" class="btn btn-secondaire btn-petit" [disabled]="annulations().length === 0"
+ (click)="imprimerAnnulations()">Imprimer le bordereau d'annulation</button>
  </div>
  @if (etat() === "ok" && annulations().length === 0) { <p class="vide">Aucun mandat annulé.</p> }
  @else if (etat() === "ok") {
@@ -112,7 +83,6 @@ type Mode = "liste" | "document" | "annulations";
  }}</strong></td><td></td></tr></tfoot>
  </table>
  </div>
- <div class="signatures"><div>Le Service financier</div><div>Le Directeur général</div></div>
  }
  </section>
  `,
@@ -120,35 +90,25 @@ type Mode = "liste" | "document" | "annulations";
  .entete-bloc { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom:
  .75rem; }
  .entete-bloc h2 { margin: 0; font-size: 1.15rem; }
- .signatures { display: flex; justify-content: space-between; gap: 2rem; margin-top: 3rem; }
- .signatures div { width: 40%; border-top: 1px solid var(--texte); padding-top: .4rem; text-align: center; }
- @media print {
- .zone-document { display: none; }
- :host(.imp-document) .zone-document { display: block; }
- :host(.imp-document) .zone-liste, :host(.imp-document) .zone-annulations { display: none !important; }
- :host(.imp-annulations) .zone-liste, :host(.imp-annulations) .zone-document { display: none !important; }
- }
  `],
 })
 export class BordereauxComponent implements OnInit {
  private service = inject(MandatService);
+ private gestion = inject(GestionService);
+ private confirmation = inject(ConfirmationService);
+ private notification = inject(NotificationService);
+ private documents = inject(DocumentService);
+ private auth = inject(AuthService);
+ estFinancier = this.auth.role() === "SERVICE_FINANCIER";
  bordereaux = signal<BordereauMandat[]>([]);
  mandats = signal<Mandat[]>([]);
  annulations = signal<AnnulationMandat[]>([]);
  etat = signal<Etat>("chargement");
- ouvert = signal<number | null>(null);
- mode = signal<Mode>("liste");
- documentOuvert = computed(() => this.bordereaux().find(b => b.id === this.ouvert()) ?? null);
+ suppressionEnCours = signal<number | null>(null);
  totalAnnulations = computed(() => this.annulations()
  .reduce((somme, a) => somme + Number(a.mandat.montant), 0));
- titreImpression = computed(() => {
- switch (this.mode()) {
- case "document": return "Bordereau de mandats n° " + this.ouvert();
- case "annulations": return "Bordereau d'annulation de mandats";
- default: return "Bordereaux de mandats et annulations";
- }
- });
- ngOnInit() {
+ ngOnInit() { this.charger(); }
+ charger() {
  forkJoin({
  bordereaux: this.service.listerBordereaux(),
  mandats: this.service.lister(),
@@ -170,17 +130,21 @@ export class BordereauxComponent implements OnInit {
  total(bordereauId: number): number {
  return this.mandatsDe(bordereauId).reduce((somme, m) => somme + Number(m.montant), 0);
  }
- ouvrir(id: number) {
- this.ouvert.set(id);
- setTimeout(() => document.getElementById("t-doc")?.scrollIntoView(), 0);
- }
- fermer() { this.ouvert.set(null); }
- // Choisit ce qui s'imprime : la liste, un bordereau seul, ou le bordereau d'annulation
- imprimer(mode: Mode) {
- this.mode.set(mode);
- setTimeout(() => {
- window.print();
- this.mode.set("liste");
- }, 100);
+ imprimer(b: BordereauMandat) { this.documents.ouvrir(documentBordereau(b, this.mandatsDe(b.id))); }
+ imprimerAnnulations() { this.documents.ouvrir(documentAnnulations(this.annulations())); }
+ async supprimer(b: BordereauMandat) {
+ if (this.suppressionEnCours() !== null) return;
+ const r = await this.confirmation.demander({
+ titre: "Supprimer le bordereau n° " + b.id + " ?",
+ message: "Le bordereau sera supprimé. Ses " + this.mandatsDe(b.id).length
+ + " mandat(s) restent signés et pourront être regroupés dans un autre bordereau.",
+ libelleConfirmer: "Supprimer", risque: true,
+ });
+ if (!r.confirme) return;
+ this.suppressionEnCours.set(b.id);
+ this.gestion.supprimerBordereau(b.id).pipe(finalize(() => this.suppressionEnCours.set(null))).subscribe({
+ next: () => { this.notification.succes("Bordereau n° " + b.id + " supprimé."); this.charger(); },
+ error: () => undefined,
+ });
  }
 }

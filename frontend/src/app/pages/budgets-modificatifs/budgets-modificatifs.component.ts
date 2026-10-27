@@ -7,13 +7,14 @@ import { Observable, finalize } from "rxjs";
 import { AuthService } from "../../core/auth.service";
 import { BudgetModificatifService } from "../../core/budget-modificatif.service";
 import { ConfirmationService } from "../../core/confirmation.service";
+import { DocumentService } from "../../core/document.service";
+import { documentBudgetModificatif } from "../../core/documents";
 import { ExerciceService } from "../../core/exercice.service";
 import { LigneService } from "../../core/ligne.service";
 import { LIBELLE_AJUSTEMENT } from "../../core/libelles";
 import { BudgetModificatif, Exercice, Impact, LigneBudgetaire, SensAjustement } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
 import { OccupeDirective } from "../../partage/directives";
-import { EnteteImpressionComponent } from "../../partage/entete-impression.component";
 import { EtiquetteComponent } from "../../partage/etiquette.component";
 type Etat = "chargement" | "ok" | "echec";
 // Une même ligne budgétaire ne doit pas apparaître deux fois dans le même budget modificatif
@@ -23,18 +24,16 @@ function lignesDistinctes(g: AbstractControl): ValidationErrors | null {
  return new Set(ids).size < ids.length ? { doublon: true } : null;
 }
 @Component({
-    selector: "app-budgets-modificatifs",
+ selector: "app-budgets-modificatifs",
  standalone: true,
- imports: [DatePipe, DecimalPipe, ReactiveFormsModule, EtiquetteComponent, EnteteImpressionComponent,
+ imports: [DatePipe, DecimalPipe, ReactiveFormsModule, EtiquetteComponent,
  OccupeDirective],
  template: `
- <app-entete-impression titre="Budgets modificatifs" />
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Budgets modificatifs</h1>
- <p class="page-sous">Ajustements du budget en cours d'exercice</p>
+ <p class="page-sous">Ajustements du budget en cours d'exercice, soumis au Directeur général.</p>
  </div>
- <button type="button" class="btn btn-secondaire no-print" (click)="imprimer()">Imprimer</button>
  </div>
  @if (estFinancier) {
  <section class="bloc no-print" aria-labelledby="t-nouveau">
@@ -151,6 +150,8 @@ function lignesDistinctes(g: AbstractControl): ValidationErrors | null {
  [attr.aria-expanded]="detail() === bm.id"
  (click)="basculer(bm.id)">{{ detail() === bm.id ? "Masquer le détail" :
  "Voir le détail" }}</button>
+ <button type="button" class="btn btn-secondaire btn-petit"
+ (click)="imprimer(bm)">Imprimer</button>
  @if (estDG && bm.statut === "SOUMIS") {
  <button type="button" class="btn btn-principal btn-petit"
  [appOccupe]="actionEnCours() === bm.id"
@@ -217,6 +218,7 @@ export class BudgetsModificatifsComponent implements OnInit {
  private ligneService = inject(LigneService);
  private confirmation = inject(ConfirmationService);
  private notification = inject(NotificationService);
+ private documents = inject(DocumentService);
  estFinancier = this.auth.role() === "SERVICE_FINANCIER";
  estDG = this.auth.role() === "DG";
  readonly libelleAjustement = LIBELLE_AJUSTEMENT;
@@ -254,11 +256,11 @@ export class BudgetsModificatifsComponent implements OnInit {
  });
  }
  // ----- Affichage -----
- imprimer() { window.print(); }
+ imprimer(bm: BudgetModificatif) { this.documents.ouvrir(documentBudgetModificatif(bm)); }
  basculer(id: number) { this.detail.set(this.detail() === id ? null : id); }
  ligneDe(id: number | null) { return this.lignes().find(l => l.id === id); }
  invalide(nom: "exerciceId" | "motif") {
-    const c = this.formulaire.controls[nom];
+ const c = this.formulaire.controls[nom];
  return c.invalid && (c.touched || c.dirty);
  }
  champInvalide(groupe: AbstractControl, nom: string) {
@@ -333,7 +335,7 @@ export class BudgetsModificatifsComponent implements OnInit {
  }
  // ----- Décisions du Directeur général -----
  async valider(bm: BudgetModificatif) {
-    const r = await this.confirmation.demander({
+ const r = await this.confirmation.demander({
  titre: "Valider le budget modificatif n° " + bm.id + " ?",
  message: "Les prévisionnels des " + bm.impacts.length +
  " ligne(s) concernée(s) seront modifiés immédiatement. "

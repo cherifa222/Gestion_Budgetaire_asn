@@ -3,12 +3,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angula
 import { finalize } from "rxjs";
 import { AuthService } from "../../core/auth.service";
 import { ConfirmationService } from "../../core/confirmation.service";
+import { DocumentService } from "../../core/document.service";
+import { documentTiers } from "../../core/documents";
+import { GestionService } from "../../core/gestion.service";
 import { LIBELLE_ROLE_TIERS } from "../../core/libelles";
 import { RoleTiers, Tiers } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
 import { DonneesTiers, TiersService } from "../../core/tiers.service";
 import { OccupeDirective } from "../../partage/directives";
-import { EnteteImpressionComponent } from "../../partage/entete-impression.component";
 type Etat = "chargement" | "ok" | "echec";
 type FiltreRole = "TOUS" | "CREANCIER" | "DEBITEUR";
 // Minuscules et sans accents, pour comparer et chercher
@@ -18,22 +20,21 @@ function normaliser(texte: string | null | undefined): string {
 @Component({
  selector: "app-tiers",
  standalone: true,
- imports: [ReactiveFormsModule, OccupeDirective, EnteteImpressionComponent],
+ imports: [ReactiveFormsModule, OccupeDirective],
  template: `
- <app-entete-impression titre="Répertoire des tiers" />
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Répertoire des tiers</h1>
+ <p class="page-sous">Fournisseurs à payer (créanciers) et clients à facturer (débiteurs).</p>
  </div>
  <div class="d-flex gap-2 no-print">
  @if (estFinancier) { <button type="button" class="btn btn-principal" (click)="ouvrirCreation()">Nouveau
  tiers</button> }
- <button type="button" class="btn btn-secondaire" (click)="imprimer()">Imprimer</button>
  </div>
  </div>
  @if (formulaireOuvert()) {
  <section class="bloc no-print" aria-labelledby="t-form">
- <h2 id="t-form">{{ edition() ? "Modifier le tiers" : "Ajouter un client" }}</h2>
+ <h2 id="t-form">{{ edition() ? "Modifier le tiers" : "Nouveau tiers" }}</h2>
  <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
  <div class="row g-3">
  <div class="col-md-6">
@@ -104,7 +105,7 @@ function normaliser(texte: string | null | undefined): string {
  <caption>{{ visibles().length }} tiers affiché(s) sur {{ tiers().length }}</caption>
  <thead>
  <tr><th>Nom</th><th>Rôle</th><th>Contact</th><th>Adresse</th><th>Compte bancaire</th>
- @if (estFinancier) { <th class="no-print">Actions</th> }</tr>
+ <th class="no-print">Actions</th></tr>
  </thead>
  <tbody>
  @for (t of visibles(); track t.id) {
@@ -114,12 +115,19 @@ function normaliser(texte: string | null | undefined): string {
  <td>{{ t.contact }}</td>
  <td>{{ t.adresse }}</td>
  <td>{{ t.compteBancaire }}</td>
- @if (estFinancier) {
  <td class="no-print">
+ <div class="actions">
+ <button type="button" class="btn btn-secondaire btn-petit"
+ (click)="imprimer(t)">Imprimer</button>
+ @if (estFinancier) {
  <button type="button" class="btn btn-secondaire btn-petit"
  (click)="ouvrirModification(t)">Modifier</button>
- </td>
+ <button type="button" class="btn btn-risque btn-petit"
+ [appOccupe]="suppressionEnCours() === t.id"
+ (click)="supprimer(t)">Supprimer</button>
  }
+ </div>
+ </td>
  </tr>
  }
  </tbody>
@@ -134,6 +142,8 @@ export class TiersComponent implements OnInit {
  private service = inject(TiersService);
  private confirmation = inject(ConfirmationService);
  private notification = inject(NotificationService);
+ private gestion = inject(GestionService);
+ private documents = inject(DocumentService);
  estFinancier = this.auth.role() === "SERVICE_FINANCIER";
  readonly roles: RoleTiers[] = ["CREANCIER", "DEBITEUR", "LES_DEUX"];
  readonly libelleRole = LIBELLE_ROLE_TIERS;
@@ -144,6 +154,7 @@ export class TiersComponent implements OnInit {
  formulaireOuvert = signal(false);
  edition = signal<Tiers | null>(null);
  enregistrementEnCours = signal(false);
+ suppressionEnCours = signal<number | null>(null);
  formulaire = new FormGroup({
  nom: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
  role: new FormControl<RoleTiers | null>(null, [Validators.required]),
@@ -165,7 +176,22 @@ export class TiersComponent implements OnInit {
  });
  });
  ngOnInit() { this.charger(); }
- imprimer() { window.print(); }
+ imprimer(t: Tiers) { this.documents.ouvrir(documentTiers(t)); }
+ async supprimer(t: Tiers) {
+ if (this.suppressionEnCours() !== null) return;
+ const r = await this.confirmation.demander({
+ titre: "Supprimer le tiers " + t.raisonSocialeOuNom + " ?",
+ message: "Le tiers sera définitivement supprimé. Le serveur refuse si des engagements, mandats "
+ + "ou titres de recette lui sont rattachés : modifiez-le alors au lieu de le supprimer.",
+ libelleConfirmer: "Supprimer", risque: true,
+ });
+ if (!r.confirme) return;
+ this.suppressionEnCours.set(t.id);
+ this.gestion.supprimerTiers(t.id).pipe(finalize(() => this.suppressionEnCours.set(null))).subscribe({
+ next: () => { this.notification.succes("Tiers " + t.raisonSocialeOuNom + " supprimé."); this.charger(); },
+ error: () => undefined,
+ });
+ }
  changerFiltre(evenement: Event) {
  this.filtreRole.set((evenement.target as HTMLSelectElement).value as FiltreRole);
  }

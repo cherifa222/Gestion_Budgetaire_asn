@@ -7,28 +7,29 @@ import { Observable, finalize } from "rxjs";
 import { AuthService } from "../../core/auth.service";
 import { ConfirmationService } from "../../core/confirmation.service";
 import { ExerciceService } from "../../core/exercice.service";
+import { DocumentService } from "../../core/document.service";
+import { documentBudget } from "../../core/documents";
+import { GestionService } from "../../core/gestion.service";
+import { LigneService } from "../../core/ligne.service";
 import { Exercice } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
 import { OccupeDirective } from "../../partage/directives";
-import { EnteteImpressionComponent } from "../../partage/entete-impression.component";
 import { EtiquetteComponent } from "../../partage/etiquette.component";
 function ordreDates(g: AbstractControl): ValidationErrors | null {
  const debut = g.get("dateDebut")?.value;
  const fin = g.get("dateFin")?.value;
  return debut && fin && fin < debut ? { ordreDates: true } : null;
 }
-
 @Component({
  selector: "app-exercices",
  standalone: true,
- imports: [DatePipe, ReactiveFormsModule, EtiquetteComponent, EnteteImpressionComponent, OccupeDirective],
+ imports: [DatePipe, ReactiveFormsModule, EtiquetteComponent, OccupeDirective],
  template: `
- <app-entete-impression titre="Exercices budgétaires" />
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Exercices budgétaires</h1>
+ <p class="page-sous">Un exercice suit le cycle : en préparation, soumis, validé, puis clôturé.</p>
  </div>
- <button type="button" class="btn btn-secondaire no-print" (click)="imprimer()">Imprimer</button>
  </div>
  @if (estFinancier) {
  <section class="bloc no-print" aria-labelledby="t-nouveau">
@@ -73,10 +74,9 @@ function ordreDates(g: AbstractControl): ValidationErrors | null {
  @else {
  <div class="defilement-x">
  <table class="tableau">
- <caption>Liste des exercices</caption>
+   aption>Liste des exercices, du plus récent au plus ancien</caption>
  <thead>
- <tr><th>Année</th><th>Début</th><th>Fin</th><th>Statut</th><th>Observation</th>
- <th class="no-print">Actions</th></tr>
+ <tr><th>Année</th><th>Début</th><th>Fin</th><th>Statut</th><th class="no-print">Actions</th></tr>
  </thead>
  <tbody>
  @for (e of exercices(); track e.id) {
@@ -85,7 +85,6 @@ function ordreDates(g: AbstractControl): ValidationErrors | null {
  <td>{{ e.dateDebut | date: "dd/MM/yyyy" }}</td>
  <td>{{ e.dateFin | date: "dd/MM/yyyy" }}</td>
  <td><app-etiquette [statut]="e.statut" /></td>
- <td>{{ e.statut === "REJETE" ? "Motif du rejet : " + e.motifRejet : "" }}</td>
  <td class="no-print">
  <div class="actions">
  @if (estFinancier && (e.statut === "EN_PREPARATION" || e.statut === "REJETE")) {
@@ -103,6 +102,12 @@ function ordreDates(g: AbstractControl): ValidationErrors | null {
  <button type="button" class="btn btn-secondaire btn-petit"
  [appOccupe]="actionEnCours() === e.id" (click)="cloturer(e)">Clôturer</button>
  }
+ <button type="button" class="btn btn-secondaire btn-petit"
+ (click)="imprimerBudget(e)">Imprimer</button>
+ @if (estFinancier && (e.statut === "EN_PREPARATION" || e.statut === "REJETE")) {
+ <button type="button" class="btn btn-risque btn-petit"
+ [appOccupe]="actionEnCours() === e.id" (click)="supprimer(e)">Supprimer</button>
+ }
  </div>
  </td>
  </tr>
@@ -114,12 +119,14 @@ function ordreDates(g: AbstractControl): ValidationErrors | null {
  </section>
  `,
 })
-
 export class ExercicesComponent implements OnInit {
  private service = inject(ExerciceService);
  private auth = inject(AuthService);
  private confirmation = inject(ConfirmationService);
  private notification = inject(NotificationService);
+ private gestion = inject(GestionService);
+ private ligneService = inject(LigneService);
+ private documents = inject(DocumentService);
  estFinancier = this.auth.role() === "SERVICE_FINANCIER";
  estDG = this.auth.role() === "DG";
  exercices = signal<Exercice[]>([]);
@@ -135,7 +142,7 @@ export class ExercicesComponent implements OnInit {
  constructor() {
  // Propose le 1er janvier et le 31 décembre tant que l'utilisateur n'a pas touché aux dates
  this.formulaire.controls.annee.valueChanges.pipe(takeUntilDestroyed()).subscribe(annee => {
-    if (annee && annee >= 2000 && annee <= 2100) {
+ if (annee && annee >= 2000 && annee <= 2100) {
  const c = this.formulaire.controls;
  if (c.dateDebut.pristine) c.dateDebut.setValue(annee + "-01-01");
  if (c.dateFin.pristine) c.dateFin.setValue(annee + "-12-31");
@@ -144,7 +151,7 @@ export class ExercicesComponent implements OnInit {
  }
  ngOnInit() { this.charger(); }
  invalide(nom: "annee" | "dateDebut" | "dateFin") {
- const c = this.formulaire.controls[nom];
+   const c = this.formulaire.controls[nom];
  return c.invalid && (c.touched || c.dirty);
  }
  charger() {
@@ -208,7 +215,7 @@ export class ExercicesComponent implements OnInit {
  });
  if (r.confirme) this.executer(e.id, this.service.cloturer(e.id), "Exercice " + e.annee + " clôturé.");
  }
- private executer(id: number, appel: Observable<Exercice>, messageSucces: string) {
+ private executer(id: number, appel: Observable<unknown>, messageSucces: string) {
  if (this.actionEnCours() !== null) return;
  this.actionEnCours.set(id);
  appel.pipe(finalize(() => this.actionEnCours.set(null))).subscribe({
@@ -216,5 +223,22 @@ export class ExercicesComponent implements OnInit {
  error: () => undefined,
  });
  }
- imprimer() { window.print(); }
+ // Imprime le budget de l'exercice : on charge ses lignes puis on ouvre l'aperçu du document
+ imprimerBudget(e: Exercice) {
+ this.ligneService.lister(e.id).subscribe({
+ next: lignes => this.documents.ouvrir(documentBudget(e, lignes)),
+ error: () => undefined,
+ });
+ }
+ async supprimer(e: Exercice) {
+ const r = await this.confirmation.demander({
+ titre: "Supprimer l'exercice " + e.annee + " ?",
+ message: "L'exercice et toutes ses lignes budgétaires seront définitivement supprimés. "
+ + "Le serveur refuse si une ligne a déjà des engagements.",
+ libelleConfirmer: "Supprimer", risque: true,
+ });
+ if (r.confirme) {
+ this.executer(e.id, this.gestion.supprimerExercice(e.id), "Exercice " + e.annee + " supprimé.");
+ }
+ }
 }

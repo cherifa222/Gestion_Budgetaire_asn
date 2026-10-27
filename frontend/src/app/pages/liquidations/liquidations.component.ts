@@ -5,28 +5,27 @@ import { Observable, finalize, forkJoin } from "rxjs";
 import { AuthService } from "../../core/auth.service";
 import { ConfirmationService } from "../../core/confirmation.service";
 import { EngagementService } from "../../core/engagement.service";
+import { DocumentService } from "../../core/document.service";
+import { documentLiquidation } from "../../core/documents";
 import { LiquidationService } from "../../core/liquidation.service";
 import { MandatService } from "../../core/mandat.service";
 import { EngagementDepense, Liquidation, Mandat } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
 import { OccupeDirective } from "../../partage/directives";
-import { EnteteImpressionComponent } from "../../partage/entete-impression.component";
 import { EtiquetteComponent } from "../../partage/etiquette.component";
 type Etat = "chargement" | "ok" | "echec";
 const formater = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 @Component({
  selector: "app-liquidations",
  standalone: true,
- imports: [DatePipe, DecimalPipe, ReactiveFormsModule, EtiquetteComponent, EnteteImpressionComponent,
+ imports: [DatePipe, DecimalPipe, ReactiveFormsModule, EtiquetteComponent,
  OccupeDirective],
  template: `
- <app-entete-impression titre="Liquidations et mandats" />
  <div class="d-flex justify-content-between align-items-start gap-3">
  <div>
  <h1 class="page-titre">Liquidations</h1>
  <p class="page-sous">De l'engagement au mandat : constatation du service fait, puis émission du mandat.</p>
  </div>
- <button type="button" class="btn btn-secondaire no-print" (click)="imprimer()">Imprimer</button>
  </div>
  @if (estFinancier) {
  @if (cible(); as c) {
@@ -95,7 +94,8 @@ const formater = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
  <table class="tableau">
  <caption>Du plus récent au plus ancien</caption>
  <thead><tr><th>N°</th><th>Date</th><th>Engagement</th><th>Bénéficiaire</th>
- <th class="num">Montant liquidé (FCFA)</th><th>Mandat</th></tr></thead>
+ <th class="num">Montant liquidé (FCFA)</th><th>Mandat</th><th
+ class="no-print">Document</th></tr></thead>
  <tbody>
  @for (l of liquidations(); track l.id) {
  <tr>
@@ -114,6 +114,8 @@ const formater = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
  Pas encore de mandat
  }
  </td>
+ <td class="no-print"><button type="button" class="btn btn-secondaire btn-petit"
+ (click)="imprimer(l)">Imprimer</button></td>
  </tr>
  }
  </tbody>
@@ -131,6 +133,7 @@ export class LiquidationsComponent implements OnInit {
  private mandatService = inject(MandatService);
  private confirmation = inject(ConfirmationService);
  private notification = inject(NotificationService);
+ private documents = inject(DocumentService);
  estFinancier = this.auth.role() === "SERVICE_FINANCIER";
  engagements = signal<EngagementDepense[]>([]);
  liquidations = signal<Liquidation[]>([]);
@@ -144,7 +147,7 @@ export class LiquidationsComponent implements OnInit {
  });
  aLiquider = computed(() => this.engagements().filter(e => e.statut === "ENGAGE"));
  ngOnInit() { this.charger(); }
- imprimer() { window.print(); }
+ imprimer(l: Liquidation) { this.documents.ouvrir(documentLiquidation(l, this.mandatDe(l))); }
  // Mandat déjà émis pour cette liquidation, s'il existe
  mandatDe(l: Liquidation): Mandat | undefined {
  return this.mandats().find(m => m.liquidation?.id === l.id);

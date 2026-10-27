@@ -6,6 +6,7 @@ import { ConfirmationService, OptionsConfirmation } from "../../core/confirmatio
 import { LIBELLE_ROLE } from "../../core/libelles";
 import { Role, Utilisateur } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
+import { GestionService } from "../../core/gestion.service";
 import { UtilisateurService } from "../../core/utilisateur.service";
 import { ChampMotDePasseComponent } from "../../partage/champ-mot-de-passe.component";
 import { OccupeDirective } from "../../partage/directives";
@@ -53,7 +54,7 @@ import { OccupeDirective } from "../../partage/directives";
  </form>
  </section>
  @if (cible(); as c) {
-    <section class="bloc" aria-labelledby="t-mdp">
+ <section class="bloc" aria-labelledby="t-mdp">
  <h2 id="t-mdp">Nouveau mot de passe pour {{ c.nom }}</h2>
  <div class="row"><div class="col-md-6">
  <app-champ-mot-de-passe [controle]="mdpReset" identifiant="mdp-reset"
@@ -96,6 +97,10 @@ import { OccupeDirective } from "../../partage/directives";
  }
  <button type="button" class="btn btn-secondaire btn-petit"
  (click)="ouvrirReinitialisation(u)">Nouveau mot de passe</button>
+ @if (u.login !== loginCourant) {
+ <button type="button" class="btn btn-risque btn-petit"
+ [appOccupe]="actionEnCours() === u.id" (click)="supprimer(u)">Supprimer</button>
+ }
  </div>
  </td>
  </tr>
@@ -112,6 +117,7 @@ export class UtilisateursComponent implements OnInit {
  private auth = inject(AuthService);
  private confirmation = inject(ConfirmationService);
  private notification = inject(NotificationService);
+ private gestion = inject(GestionService);
  readonly roles: Role[] = ["DG", "SERVICE_FINANCIER", "SERVICE_COMMERCIAL", "ADMIN"];
  readonly libelleRole = LIBELLE_ROLE;
  readonly loginCourant = this.auth.session()?.login;
@@ -190,6 +196,14 @@ export class UtilisateursComponent implements OnInit {
  libelleConfirmer: "Enregistrer",
  }, () => this.service.reinitialiserMotDePasse(u.id, motDePasse),
  "Mot de passe de " + u.nom + " réinitialisé.", () => this.fermerReinitialisation());
+ }
+ supprimer(u: Utilisateur) {
+ this.agir(u, {
+ titre: "Supprimer le compte de " + u.nom + " ?",
+ message: "Le compte sera définitivement supprimé. Si cette personne a déjà des opérations enregistrées "
+ + "à son nom, le serveur refusera : verrouillez alors son compte.",
+ libelleConfirmer: "Supprimer", risque: true,
+ }, () => this.gestion.supprimerUtilisateur(u.id), "Compte de " + u.nom + " supprimé.");
  }
  // Confirmation, puis appel, puis message et rechargement de la liste
  private async agir(u: Utilisateur, options: OptionsConfirmation, appel: () => Observable<unknown>,

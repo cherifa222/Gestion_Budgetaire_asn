@@ -58,6 +58,7 @@ export interface Mandat {
  liquidation?: Liquidation;
  ligneBudgetaire?: LigneBudgetaire;
  tiers?: Tiers;
+ objet?: string | null;
  signataire?: { nom: string } | null;
  bordereauMandat?: { id: number } | null;
 }
