@@ -7,13 +7,15 @@ import { routes } from "./app.routes";
 import { GestionnaireErreurs } from "./core/gestionnaire-erreurs";
 import { chargementInterceptor, erreurInterceptor, jetonInterceptor } from "./core/intercepteurs";
 import { TitreStrategie } from "./core/titre-strategie";
+
 registerLocaleData(localeFr);
+
 export const appConfig: ApplicationConfig = {
- providers: [
- provideRouter(routes),
- provideHttpClient(withInterceptors([chargementInterceptor, jetonInterceptor, erreurInterceptor])),
- { provide: LOCALE_ID, useValue: "fr" },
- { provide: TitleStrategy, useExisting: TitreStrategie },
- { provide: ErrorHandler, useClass: GestionnaireErreurs },
- ],
+  providers: [
+    provideRouter(routes),
+    provideHttpClient(withInterceptors([chargementInterceptor, jetonInterceptor, erreurInterceptor])),
+    { provide: LOCALE_ID, useValue: "fr" },
+    { provide: TitleStrategy, useExisting: TitreStrategie },
+    { provide: ErrorHandler, useClass: GestionnaireErreurs },
+  ],
 };

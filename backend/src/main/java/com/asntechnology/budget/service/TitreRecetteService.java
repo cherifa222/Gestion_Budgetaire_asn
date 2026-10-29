@@ -61,9 +61,22 @@ public class TitreRecetteService {
         return titreRecetteRepository.save(titre);
     }
     private String genererNumTitre() {
-        long count = titreRecetteRepository.count() + 1;
         int annee = java.time.Year.now().getValue();
-        return String.format("TR-%d-%04d", annee, count);
+        String prefixe = "TR-" + annee + "-";
+        // On prend le plus grand numero deja utilise cette annee, puis on ajoute 1
+        long dernier = titreRecetteRepository.findAll().stream()
+                .map(TitreRecette::getNumTitre)
+                .filter(n -> n != null && n.startsWith(prefixe))
+                .mapToLong(n -> {
+                    try {
+                        return Long.parseLong(n.substring(prefixe.length()));
+                    } catch (NumberFormatException e) {
+                        return 0;
+                    }
+                })
+                .max()
+                .orElse(0);
+        return String.format("TR-%d-%04d", annee, dernier + 1);
     }
     public List<TitreRecette> listerParStatut(StatutTitre statut) {
         return titreRecetteRepository.findByStatut(statut);

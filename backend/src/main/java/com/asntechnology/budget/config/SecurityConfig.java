@@ -63,6 +63,11 @@ public class SecurityConfig {
                         sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/encaissements", "/api/bordereaux-titres-recette",
+                                "/api/annulations-titres", "/api/reductions-titres", "/api/titres-recette/tous").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/titres-recette/*").hasRole("SERVICE_COMMERCIAL")
+                        .requestMatchers(HttpMethod.DELETE, "/api/titres-recette/*").hasRole("SERVICE_COMMERCIAL")
+                        .requestMatchers(HttpMethod.DELETE, "/api/bordereaux-titres-recette/*").hasRole("SERVICE_FINANCIER")
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
                         // ---- Directeur General ----
