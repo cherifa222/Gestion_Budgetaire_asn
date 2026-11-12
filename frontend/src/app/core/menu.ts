@@ -10,6 +10,7 @@ export const MENU: GroupeMenu[] = [
     titre: "Général",
     entrees: [
       { libelle: "Accueil", route: "/accueil", roles: [...TOUS_LES_METIERS, "ADMIN"] },
+      { libelle: "Tableau de bord", route: "/tableau-de-bord", roles: [...TOUS_LES_METIERS, "ADMIN"] },
     ],
   },
   {
@@ -26,6 +27,7 @@ export const MENU: GroupeMenu[] = [
       { libelle: "Engagements", route: "/engagements", roles: TOUS_LES_METIERS },
       { libelle: "Liquidations", route: "/liquidations", roles: TOUS_LES_METIERS },
       { libelle: "Mandats", route: "/mandats", roles: TOUS_LES_METIERS },
+      { libelle: "Paiements", route: "/paiements", roles: TOUS_LES_METIERS },
       { libelle: "Bordereaux et annulations", route: "/bordereaux", roles: TOUS_LES_METIERS },
     ],
   },
@@ -47,6 +49,12 @@ export const MENU: GroupeMenu[] = [
     titre: "États",
     entrees: [
       { libelle: "États et situations", route: "/etats", roles: TOUS_LES_METIERS },
+    ],
+  },
+  {
+    titre: "Contrôle",
+    entrees: [
+      { libelle: "Journal des opérations", route: "/journal", roles: ["DG", "ADMIN"] },
     ],
   },
   {

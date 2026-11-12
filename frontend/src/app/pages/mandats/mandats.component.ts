@@ -1,14 +1,15 @@
 import { DatePipe, DecimalPipe } from "@angular/common";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { Observable, finalize } from "rxjs";
+import { Observable, finalize, forkJoin } from "rxjs";
 import { AuthService } from "../../core/auth.service";
 import { ConfirmationService } from "../../core/confirmation.service";
 import { DocumentService } from "../../core/document.service";
 import { documentMandat } from "../../core/documents";
 import { GestionService } from "../../core/gestion.service";
 import { MandatService } from "../../core/mandat.service";
-import { Mandat, StatutMandat } from "../../core/modeles";
+import { PaiementService } from "../../core/paiement.service";
+import { Mandat, Paiement, StatutMandat } from "../../core/modeles";
 import { NotificationService } from "../../core/notification.service";
 import { OccupeDirective } from "../../partage/directives";
 import { EtiquetteComponent } from "../../partage/etiquette.component";
@@ -100,7 +101,7 @@ function normaliser(texte: string | null | undefined): string {
               <tr>
                 @if (estFinancier) { <th class="no-print"><span class="visually-hidden">Sélection</span></th> }
                 <th>N°</th><th>Date</th><th>Bénéficiaire</th><th>Ligne</th>
-                <th class="num">Montant (FCFA)</th><th>Statut</th><th>Signataire</th><th>Bordereau</th><th>Objet</th>
+                <th class="num">Montant (FCFA)</th><th>Statut</th><th>Signataire</th><th>Bordereau</th><th>Objet</th><th class="num">Payé</th><th class="num">Reste à payer</th>
                 <th class="no-print">Actions</th>
               </tr>
             </thead>
@@ -124,13 +125,15 @@ function normaliser(texte: string | null | undefined): string {
                   <td>{{ m.signataire?.nom }}</td>
                   <td>{{ m.bordereauMandat ? "n° " + m.bordereauMandat.id : "" }}</td>
                   <td>{{ m.objet }}</td>
+                  <td class="num">@if (m.statut === "SIGNE") { {{ paye(m) | number: "1.0-0" }} }</td>
+                  <td class="num">@if (m.statut === "SIGNE") { {{ reste(m) | number: "1.0-0" }} }</td>
                   <td class="no-print">
                     <div class="actions">
                       @if (estDG && m.statut === "EMIS") {
                         <button type="button" class="btn btn-principal btn-petit" [appOccupe]="actionEnCours() === m.id"
                                 (click)="signer(m)">Signer</button>
                       }
-                      @if (estFinancier && (m.statut === "EMIS" || m.statut === "SIGNE")) {
+                      @if (estFinancier && (m.statut === "EMIS" || m.statut === "SIGNE") && paye(m) === 0) {
                         <button type="button" class="btn btn-risque btn-petit" [appOccupe]="actionEnCours() === m.id"
                                 (click)="annuler(m)">Annuler</button>
                       }
@@ -160,12 +163,14 @@ export class MandatsComponent implements OnInit {
   private confirmation = inject(ConfirmationService);
   private notification = inject(NotificationService);
   private gestion = inject(GestionService);
+  private paiementService = inject(PaiementService);
   private documents = inject(DocumentService);
 
   estDG = this.auth.role() === "DG";
   estFinancier = this.auth.role() === "SERVICE_FINANCIER";
 
   mandats = signal<Mandat[]>([]);
+  paiements = signal<Paiement[]>([]);
   etat = signal<Etat>("chargement");
   statutFiltre = signal<FiltreStatut>("TOUS");
   recherche = signal("");
@@ -240,6 +245,12 @@ export class MandatsComponent implements OnInit {
   changerStatut(e: Event) { this.statutFiltre.set((e.target as HTMLSelectElement).value as FiltreStatut); }
   changerRecherche(e: Event) { this.recherche.set((e.target as HTMLInputElement).value); }
 
+  // Montant déjà payé sur un mandat, et reste à payer
+  paye(m: Mandat): number {
+    return this.paiements().filter(p => p.mandat.id === m.id).reduce((s, p) => s + Number(p.montant), 0);
+  }
+  reste(m: Mandat): number { return Number(m.montant) - this.paye(m); }
+
   // Un mandat ne rejoint un bordereau que s'il est signé et pas déjà regroupé
   selectionnable(m: Mandat): boolean {
     return this.estFinancier && m.statut === "SIGNE" && !m.bordereauMandat;
@@ -250,8 +261,13 @@ export class MandatsComponent implements OnInit {
   viderSelection() { this.selection.set([]); }
 
   charger() {
-    this.service.lister().subscribe({
-      next: liste => { this.mandats.set(liste); this.selection.set([]); this.etat.set("ok"); },
+    forkJoin({ mandats: this.service.lister(), paiements: this.paiementService.lister() }).subscribe({
+      next: r => {
+        this.mandats.set(r.mandats);
+        this.paiements.set(r.paiements);
+        this.selection.set([]);
+        this.etat.set("ok");
+      },
       error: () => this.etat.set("echec"),
     });
   }

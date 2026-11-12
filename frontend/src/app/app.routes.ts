@@ -96,6 +96,24 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/etats/etats.component").then(m => m.EtatsComponent),
       },
       {
+        path: "paiements",
+        title: "Paiements",
+        canActivate: [roleGuard(...TOUS_LES_METIERS)],
+        loadComponent: () => import("./pages/paiements/paiements.component").then(m => m.PaiementsComponent),
+      },
+      {
+        path: "tableau-de-bord",
+        title: "Tableau de bord",
+        loadComponent: () => import("./pages/tableau-de-bord/tableau-de-bord.component")
+          .then(m => m.TableauDeBordComponent),
+      },
+      {
+        path: "journal",
+        title: "Journal des opérations",
+        canActivate: [roleGuard("DG", "ADMIN")],
+        loadComponent: () => import("./pages/journal/journal.component").then(m => m.JournalComponent),
+      },
+      {
         path: "tiers",
         title: "Répertoire des tiers",
         canActivate: [roleGuard(...TOUS_LES_METIERS)],

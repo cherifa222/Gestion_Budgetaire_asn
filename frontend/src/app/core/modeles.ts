@@ -182,3 +182,28 @@ export interface BudgetModificatif {
   validateur?: { nom: string } | null;
   impacts: Impact[];
 }
+
+// ----- Paiements (jour 13) -----
+export interface Paiement {
+  id: number;
+  datePaiement: string;
+  montant: number;
+  modePaiement: ModePaiement;
+  reference?: string | null;
+  mandat: Mandat;
+  operateur?: { nom: string } | null;
+}
+
+// ----- Journal des opérations (jour 15) -----
+export interface JournalOperation {
+  id: number;
+  dateHeure: string;
+  login: string;
+  role?: string | null;
+  action: string;          // code de l'opération, par exemple MANDAT_SIGNER
+  cibleId?: number | null;
+  methode?: string | null;
+  chemin?: string | null;
+  codeHttp: number;
+  motif?: string | null;
+}

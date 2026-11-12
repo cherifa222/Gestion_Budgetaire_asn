@@ -2,8 +2,8 @@ import { DocumentImprimable, TableauDocument, dateFr, fcfa } from "./document.se
 import { LIBELLE_AJUSTEMENT, LIBELLE_MODE_PAIEMENT, LIBELLE_ROLE_TIERS, STATUTS } from "./libelles";
 import {
   AnnulationMandat, AnnulationTitre, BordereauMandat, BordereauTitre, BudgetModificatif, Encaissement,
-  EngagementDepense, Exercice, LigneBudgetaire, Liquidation, Mandat, ReductionTitre, SensLigne, Tiers,
-  TitreRecette,
+  EngagementDepense, Exercice, LigneBudgetaire, Liquidation, Mandat, Paiement, ReductionTitre, SensLigne,
+  Tiers, TitreRecette,
 } from "./modeles";
 
 const statut = (code: string) => STATUTS[code]?.libelle ?? code;
@@ -241,6 +241,28 @@ export function documentReductionsTitres(reductions: ReductionTitre[]): Document
         r.titreRecette.tiers?.raisonSocialeOuNom ?? "", fcfa(r.montantReduction), r.motif]),
       pied: ["Total des réductions", "", "", fcfa(total(reductions.map(r => r.montantReduction))), ""],
     }],
+    signatures: SIGNATURES,
+  };
+}
+
+// ----- Paiements (jour 13) -----
+export function documentPaiement(p: Paiement, totalPayeSurLeMandat: number): DocumentImprimable {
+  const m = p.mandat;
+  return {
+    titre: "Fiche de paiement n° " + p.id,
+    champs: [
+      { libelle: "Date du paiement", valeur: dateFr(p.datePaiement) },
+      { libelle: "Mandat", valeur: "n° " + m.id },
+      { libelle: "Bénéficiaire", valeur: m.tiers?.raisonSocialeOuNom ?? "" },
+      { libelle: "Compte bancaire", valeur: m.tiers?.compteBancaire ?? "" },
+      { libelle: "Ligne budgétaire", valeur: m.ligneBudgetaire?.codeComplet ?? "" },
+      { libelle: "Mode de paiement", valeur: LIBELLE_MODE_PAIEMENT[p.modePaiement] },
+      { libelle: "Référence", valeur: p.reference ?? "" },
+      { libelle: "Montant payé", valeur: fcfa(p.montant) },
+      { libelle: "Total payé sur le mandat", valeur: fcfa(totalPayeSurLeMandat) },
+      { libelle: "Reste à payer", valeur: fcfa(Number(m.montant) - totalPayeSurLeMandat) },
+      { libelle: "Enregistré par", valeur: p.operateur?.nom ?? "" },
+    ],
     signatures: SIGNATURES,
   };
 }
