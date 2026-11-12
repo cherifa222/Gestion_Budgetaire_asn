@@ -352,3 +352,4 @@ export class EtatsComponent implements OnInit {
  if (!r) return;
  exporterCsv(r.nomFichier, r.entetes, r.pied ? [...r.lignes, r.pied] : r.lignes);
  }
+l}

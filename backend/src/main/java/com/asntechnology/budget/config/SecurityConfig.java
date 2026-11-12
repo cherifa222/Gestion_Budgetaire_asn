@@ -63,6 +63,9 @@ public class SecurityConfig {
                         sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/paiements").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/paiements").hasRole("SERVICE_FINANCIER")
+                        .requestMatchers(HttpMethod.GET, "/api/journal").hasAnyRole("DG", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/encaissements", "/api/bordereaux-titres-recette",
                                 "/api/annulations-titres", "/api/reductions-titres", "/api/titres-recette/tous").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/titres-recette/*").hasRole("SERVICE_COMMERCIAL")
